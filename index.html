@@ -12,6 +12,18 @@
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     </script>
+    <!-- iPhone・iPad で、入力欄（検索バーなど）を押したときに、画面が勝手に拡大しないようにする
+         （iOS は、文字が 16px より小さい入力欄を押すと拡大する。maximum-scale=1 を付けると止まり、指で広げる拡大はそのまま使える）
+         Android は入力欄で拡大しないので、付けない（付けると、指で広げる拡大まで止まるため） -->
+    <script>
+      try {
+        var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (ios) {
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (vp && vp.content.indexOf('maximum-scale') < 0) vp.content += ', maximum-scale=1';
+        }
+      } catch (e) {}
+    </script>
     <title>レシート即！メモ</title>
 
     <!-- タブのロゴ（ログイン画面と同じ画像。ビルド時に Vite が同じファイルとしてまとめる） -->
