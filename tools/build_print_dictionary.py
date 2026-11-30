@@ -116,14 +116,20 @@ def read_candidate_records():
     wb = openpyxl.load_workbook(CANDIDATES, data_only=True)
     records = []
     if '候補' in wb.sheetnames:
-        for i, row in enumerate(wb['候補'].iter_rows(min_row=2, values_only=True), 2):
+        ws = wb['候補']
+        for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
             item, cand, adopt = row[0], row[3], row[6]
+            # G 列（採用）が赤く塗られた行は、保留（ユーザーがまだ決めていない）。辞書に入れない（11/30〜）
+            fill = ws.cell(i, 7).fill
+            if fill is not None and fill.fill_type and str(fill.fgColor.rgb).upper().endswith('FF0000'):
+                continue
             adopt = str(adopt or '').strip()
             if not item or not adopt or adopt in ('×', 'x', 'X'):
                 continue
             right = str(cand or '').strip() if adopt in ('○', '〇', 'o', 'O') else adopt
             records.append({'row': i, 'item': str(item).strip(), 'wrong': '候補表', 'right': right})
-    if '候補なし' in wb.sheetnames:
+    # 「候補なし」シートは、ユーザーが頼んだときだけ読む（--with-nashi）。記入の途中の行を、辞書に入れないため（11/30〜）
+    if '候補なし' in wb.sheetnames and '--with-nashi' in sys.argv:
         for i, row in enumerate(wb['候補なし'].iter_rows(min_row=2, values_only=True), 2):
             item, right = row[0], str(row[4] or '').strip()
             if item and right:
