@@ -7,7 +7,7 @@
 - 共有はオプトイン（user_settings.share_prices、初期はオフ）。設定画面のスイッチで、set_share_prices 関数を通して変える。
 - 1 人の影響の上限: 他のユーザーは 1 人につき 店舗×商品ごとに直近 3 件まで。0 円以下・10 万円以上は除く。
   user_settings.is_test_account が true のアカウントは上限なし（管理者が SQL Editor で設定。本人は変えられない）。
-- 期間は 1 週間（既定）〜半年（183 日）。選択肢は src/utils/myStoreCompare.js の PERIOD_OPTIONS。
+- 期間は 1 か月（既定。11/30〜。前は 1 週間）。1 週間〜半年（183 日）。DB の関数 get_my_store_prices の引数が null のときの既定は 7 日のまま（アプリは日数を必ず渡す）。選択肢は src/utils/myStoreCompare.js の PERIOD_OPTIONS。
 - 容量（receipt_items.volume）は、レシートの印字名に書いてあれば AI が入れ、無ければ空（null）。編集画面で任意に入力できる。
   DB には今までどおり 1 つの文字（「300g」「1/2カット」）で保存し、画面では「数の欄＋単位のプルダウン」で入力する（src/utils/volume.js の parseVolume / composeVolume）。
   単位は、どの分類でも全部出す（例外の商品でややこしくならないように。ユーザーの指示）。容量が空のときに最初に選ぶ単位だけ、分類から推す（defaultUnitForItem: 肉・魚 g、牛乳・飲料 ml、野菜・果物 個、それ以外 g）。分けられない容量（「6枚切」など）は、そのまま残す。

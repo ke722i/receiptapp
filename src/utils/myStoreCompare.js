@@ -2,7 +2,7 @@ import { unitPriceOf } from './volume';
 
 // マイ店舗の価格比較の、画面に依存しない処理
 
-/** 期間の選択肢（最長は半年）。既定は 1 週間 */
+/** 期間の選択肢（最長は半年）。既定は 1 か月（11/30〜。データが少ないうちに、何も出ないことが多かったため） */
 export const PERIOD_OPTIONS = [
   { days: 7, label: '1週間' },
   { days: 14, label: '2週間' },
@@ -10,7 +10,7 @@ export const PERIOD_OPTIONS = [
   { days: 90, label: '3か月' },
   { days: 183, label: '半年' },
 ];
-export const DEFAULT_PERIOD_DAYS = 7;
+export const DEFAULT_PERIOD_DAYS = 30;
 export const MAX_PERIOD_DAYS = 183; // 半年
 
 /**
