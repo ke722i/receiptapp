@@ -14,7 +14,7 @@ import { useKnownStores } from "../storeNameFields/useKnownStores";
 import VolumeButton from "../volumeButton/volumeButton";
 import ConfirmDialog from "../confirmDialog/confirmDialog";
 import { createBlankItem, nextItemId, validateItemsForRegister } from '../../utils/manualReceipt';
-import { needsCheckReason } from '../../utils/needsCheck';
+import { needsCheckReason, markCategoryByUser } from '../../utils/needsCheck';
 import { showUndoToast, closeToast } from '../../utils/undoToast';
 import ScanSteps from '../scanSteps/scanSteps';
 import { recordCategoryCorrections, pathOf } from '../../utils/categoryCorrectionDb';
@@ -44,6 +44,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
         volume: item.volume || '', // 容量（印字されていれば AI が入れる。無ければ空 = 不明）
         price: item.price || 0,
         isDiscount: typeof item.is_discount === 'boolean' ? item.is_discount : !!item.isDiscount,
+        categoryByUser: false, // AI が付けた分類（自分で直すと true。「その他」のままなら要確認に出る）
       }));
     }
     return [];
@@ -186,7 +187,9 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
   const handleApplyPast = (ids) => {
     const targets = new Map(ids.filter((id) => pastById.has(id)).map((id) => [id, pastById.get(id)]));
     if (targets.size === 0) return;
-    setItems((prev) => prev.map((item) => (targets.has(item.id) ? applyPastCategory(item, targets.get(item.id)) : item)));
+    setItems((prev) =>
+      prev.map((item) => (targets.has(item.id) ? markCategoryByUser(item, applyPastCategory(item, targets.get(item.id))) : item))
+    );
     setOpenPastId(null);
   };
   const handleDismissPast = (id) => {
@@ -198,15 +201,15 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
   const handleSaveEditedItems = (updatedSelectedItems) => {
     if (draftItem) {
       // 追加: 表の最後に足す（チェックの選択は変えない）
-      setItems((prev) => [...prev, ...updatedSelectedItems]);
+      setItems((prev) => [...prev, ...updatedSelectedItems.map((u) => markCategoryByUser(undefined, u))]);
       setDraftItem(null);
       return;
     }
     setItems((prev) =>
       prev.map((item) => {
         const updated = updatedSelectedItems.find((u) => u.id === item.id);
-        // 編集画面は大・中・小・商品名をまとめて整合させて返すので、そのまま上書き
-        return updated ? { ...item, ...updated } : item;
+        // 編集画面は大・中・小・商品名をまとめて整合させて返すので、そのまま上書き（分類を変えたら「自分で選んだ」の印）
+        return updated ? markCategoryByUser(item, { ...item, ...updated }) : item;
       })
     );
     // 編集完了後は選択を解除（「＋容量」から開いたときは、チェックの選択はそのまま）
@@ -273,6 +276,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
       volume: item.volume || null, // 容量（不明は null）
       price: Number(item.price),
       is_discount: item.isDiscount,
+      category_by_user: Boolean(item.categoryByUser), // 自分で選んだ分類（「その他」でも要確認に出さない）
     }));
 
     const result = await saveReceiptToDatabase(receiptData, itemsData);
