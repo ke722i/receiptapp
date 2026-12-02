@@ -33,6 +33,7 @@ import {
 import AnnouncementPopup from './components/announcementPopup/announcementPopup';
 import ReassignOther from './components/reassignOther/reassignOther';
 import { runAutoReassign, undoAutoReassign } from './utils/reassignRun';
+import { runDictionaryFix, undoDictionaryFix } from './utils/dictionaryFix';
 import { loadRuns, addSkipIds } from './utils/reassignOther';
 import { prepareRecategorize } from './utils/recategorize';
 import SameItemFix from './components/sameItemFix/sameItemFix';
@@ -240,7 +241,23 @@ function App() {
       .then(() => runAutoReassign(userId))
       .then((result) => {
         if (result.run) setRunsVersion((v) => v + 1);
-      });
+      })
+      .catch(() => {})
+      // 印字名の辞書が増えていれば、登録済みの「未選択・商品名なし」を、自動で直す（utils/dictionaryFix.js）
+      .then(() => runDictionaryFix(userId))
+      .then((result) => {
+        if (!result?.moves?.length) return;
+        const moves = result.moves;
+        showUndoToast({
+          message: `分類できていなかった商品 ${moves.length} 件を、辞書で分類しました`,
+          ms: 10000,
+          onUndo: async () => {
+            const undo = await undoDictionaryFix(moves);
+            showUndoToast({ message: undo.success ? '元に戻しました' : '一部を元に戻せませんでした' });
+          },
+        });
+      })
+      .catch(() => {});
   }, [currentScreen, userId, syncStates]);
   const handleUndoReassign = async (run) => {
     const result = await undoAutoReassign(userId, run);

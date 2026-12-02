@@ -56,7 +56,7 @@ export default function SameItemFix({
     if (changes.length === 0) return;
     setBusy(true);
     setError('');
-    const result = await applyItemCategories(changes);
+    const result = await applyItemCategories(changes, { byUser: true }); // 自分で選んだ分類にそろえる（「その他」でも要確認に出さない）
     setBusy(false);
     if (result.doneIds.length === 0) {
       setError('直せませんでした。通信の状態を確かめて、もう一度押してください。');

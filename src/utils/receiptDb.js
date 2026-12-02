@@ -74,7 +74,7 @@ export const fetchMyItemNames = async () => {
 /**
  * 自分のレシートの、すべての明細（分類が未選択・その他のものも含む）。印字名・分類・レシートの店と購入日。
  *  読み込んだら覚え、保存・編集・削除・分類の変更のときに捨てる（forgetMyItemNames）
- * @returns {Promise<{ success: boolean, data?: { id, receiptId, itemName, path, purchaseDate, storeName }[], error?: string }>}
+ * @returns {Promise<{ success: boolean, data?: { id, receiptId, itemName, path, purchaseDate, storeName, byUser }[], error?: string }>}
  */
 export const fetchMyItemsForFix = async () => {
   try {
@@ -88,7 +88,7 @@ export const fetchMyItemsForFix = async () => {
       for (let from = 0; from < ITEM_NAMES_MAX; from += ITEM_NAMES_PAGE) {
         const { data, error } = await supabase
           .from('receipt_items')
-          .select('id, receipt_id, item_name, main_category, category, sub_category, product_name, receipts!inner ( purchase_date, store_name, user_id )')
+          .select('id, receipt_id, item_name, main_category, category, sub_category, product_name, category_by_user, receipts!inner ( purchase_date, store_name, user_id )')
           .eq('receipts.user_id', userId)
           .order('id', { ascending: false })
           .range(from, from + ITEM_NAMES_PAGE - 1);
@@ -112,6 +112,7 @@ export const fetchMyItemsForFix = async () => {
             },
             purchaseDate: row.receipts?.purchase_date || '',
             storeName: row.receipts?.store_name || '',
+            byUser: Boolean(row.category_by_user), // 自分で選んだ分類（辞書で自動では直さない。utils/dictionaryFix.js）
           })),
       };
     };
@@ -169,9 +170,10 @@ export const fetchMyOtherItems = async () => {
 /**
  * 明細の分類（大・中・小・商品名）だけを、まとめて書き換える（印字名・値段などは変えない）
  * @param {{ id, main, category, sub, product }[]} changes
+ * @param {{ byUser?: boolean }} [options] byUser = 画面で自分で選んだ（明細に「自分で選んだ」の印を付ける）
  * @returns {Promise<{ success: boolean, doneIds: (number|string)[], failedIds: (number|string)[] }>}
  */
-export const applyItemCategories = async (changes) => {
+export const applyItemCategories = async (changes, { byUser = false } = {}) => {
   forgetMyItemNames();
   notifyReceiptsChanged();
   const doneIds = [];
@@ -185,6 +187,8 @@ export const applyItemCategories = async (changes) => {
           category: c.category || '未選択',
           sub_category: c.sub || null,
           product_name: c.product || null,
+          // 自分で選んで直した分類（「その他」でも要確認に出さない）。自動で移すとき・元に戻すときは、印を変えない
+          ...(byUser ? { category_by_user: true } : {}),
         })
         .eq('id', c.id)
         .select('id');
@@ -238,6 +242,7 @@ export const saveReceiptToDatabase = async (receiptData, itemsData) => {
       price: Number(item.price) || 0,
       is_discount: Boolean(item.is_discount || item.isDiscount),
       volume: normalizeVolume(item.volume), // 容量（不明なら null）
+      category_by_user: Boolean(item.category_by_user), // 自分で選んだ分類か（「その他」でも要確認に出さない。utils/needsCheck.js）
     }));
 
     const { error: itemsError } = await supabase
@@ -266,7 +271,7 @@ export const saveReceiptToDatabase = async (receiptData, itemsData) => {
  *  ・明細は 1 件ずつ更新するため、途中で失敗すると一部だけ更新された状態になりうる。その場合はエラーを返す
  * @param {number|string} receiptId
  * @param {{ store_name: string, purchase_date: string } | null} receiptFields 変更が無ければ null
- * @param {{ id, item_name, main_category, category, sub_category, product_name, price, is_discount, volume }[]} itemUpdates
+ * @param {{ id, item_name, main_category, category, sub_category, product_name, price, is_discount, volume, category_by_user? }[]} itemUpdates
  */
 export const updateReceiptInDatabase = async (receiptId, receiptFields, itemUpdates = []) => {
   forgetMyItemNames();
@@ -309,6 +314,8 @@ export const updateReceiptInDatabase = async (receiptId, receiptFields, itemUpda
             price: Number(item.price) || 0,
             is_discount: Boolean(item.is_discount),
             volume: normalizeVolume(item.volume),
+            // 自分で選んだ分類か（渡されなかったときは、変えない）
+            ...(typeof item.category_by_user === 'boolean' ? { category_by_user: item.category_by_user } : {}),
           })
           .eq('id', item.id)
           .eq('receipt_id', receiptId)

@@ -7,7 +7,7 @@ import { normalizeVolume } from '../../utils/volume';
 import ReceiptImagePreview from '../receiptImagePreview/receiptImagePreview';
 import { useReceiptImage, setReceiptHidden } from '../../utils/receiptCache';
 import { showUndoToast } from '../../utils/undoToast';
-import { needsCheckReason } from '../../utils/needsCheck';
+import { needsCheckReason, markCategoryByUser } from '../../utils/needsCheck';
 import { recordCategoryCorrections, pathOf } from '../../utils/categoryCorrectionDb';
 import Icon from '../icon/icon';
 import { splitStoreName, joinStoreName } from '../../utils/storeNameNormalizer';
@@ -33,6 +33,7 @@ const toViewItem = (item) => ({
   subCategory: item.sub_category || '',
   productName: item.product_name || '',
   volume: item.volume || '',
+  categoryByUser: Boolean(item.category_by_user ?? item.categoryByUser), // 自分で選んだ分類か（utils/needsCheck.js）
 });
 
 // 編集画面の形 → DB の列（保存用）
@@ -46,6 +47,7 @@ const toDbFields = (item) => ({
   price: Number(item.price) || 0,
   is_discount: Boolean(item.isDiscount),
   volume: normalizeVolume(item.volume),
+  category_by_user: Boolean(item.categoryByUser),
 });
 
 // 変更の有無（容量は、そろえた形で比べる）
@@ -57,6 +59,7 @@ const isItemChanged = (a, b) =>
   a.category !== b.category ||
   a.subCategory !== b.subCategory ||
   a.productName !== b.productName ||
+  Boolean(a.categoryByUser) !== Boolean(b.categoryByUser) ||
   (normalizeVolume(a.volume) || '') !== (normalizeVolume(b.volume) || '');
 
 export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpdate }) {
@@ -203,7 +206,8 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
     setDraftItems((prev) =>
       prev.map((item) => {
         const updated = updatedItems.find((u) => u.id === item.id);
-        return updated ? { ...item, ...updated } : item;
+        // 分類を変えたら「自分で選んだ」の印を付ける（「その他」でも要確認に出さない）
+        return updated ? markCategoryByUser(item, { ...item, ...updated }) : item;
       })
     );
     if (volumeEditId === null) setSelectedIds([]);

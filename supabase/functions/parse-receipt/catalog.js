@@ -1,5 +1,8 @@
 import { CATEGORY_TREE } from '../_shared/categoryData.js';
-import { PRINT_NAME_DICTIONARY } from './printNameDictionary.js';
+import { foldName, findProduct, hasMid, toResult, buildRuleMap, applyPrintNameDictionary } from './printNameMatch.js';
+
+// 辞書まわり（printNameMatch.js）は、これまでどおり、ここからも使える（JSON の取り込みツール・fix-dictionary）
+export { foldName, findProduct, hasMid, buildRuleMap, applyPrintNameDictionary };
 
 /*
  * AI に渡すカテゴリ表を作る。
@@ -10,9 +13,6 @@ import { PRINT_NAME_DICTIONARY } from './printNameDictionary.js';
  *  ・P番号は、古い答え（Gemini のチャットの JSON など）を読むためだけに、内部で残す（表には出さない）
  *  ・番号は、この表の中だけで使う（DB には名前で保存する）
  */
-// 名前の比べ方（全角半角・大文字小文字・空白の違いを無視する。かっこ「（）」と「()」も同じにする）
-export const foldName = (text) => String(text ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
-
 const buildCatalog = () => {
   const mids = new Map(); // 'M1' -> { main, category }
   const products = new Map(); // 'P1' -> { main, category, sub, product }（古い答えのためだけ）
@@ -65,36 +65,6 @@ const matchCategoryPath = (itemName) => {
   return best;
 };
 
-const toResult = (path) => ({
-  main_category: path.main,
-  category: path.category,
-  sub_category: path.sub,
-  product_name: path.product,
-});
-
-/**
- * 中分類と商品名（文字）から、表の商品を探す（Edge Function と、JSON の取り込みツールで使う）
- *  1. 中分類の中に、その商品名があれば、それ
- *  2. 中分類の中に無くても、表全体で、その商品名が 1 か所だけなら、それ（AI が中分類だけ取り違えたとき）
- *  3. 見つからない・2 か所以上（例: ぶり）で決められないときは null
- * @param {{ main: string, category: string } | null} mid
- * @param {string | null} productName
- * @returns {{ main, category, sub, product } | null}
- */
-export const findProduct = (mid, productName) => {
-  const key = foldName(productName);
-  if (!key) return null;
-  if (mid) {
-    const hit = CATALOG.byMid.get(`${mid.main}>${mid.category}`)?.get(key);
-    if (hit) return hit;
-  }
-  const all = CATALOG.byName.get(key) || [];
-  return all.length === 1 ? all[0] : null;
-};
-
-/** 中分類が、今の表にあるか */
-export const hasMid = (mid) => !!mid && CATALOG.byMid.has(`${mid.main}>${mid.category}`);
-
 // AI の答え（中分類の M番号＋商品名）を 4階層の名前に変換する
 const resolveCategory = (item) => {
   const mid = CATALOG.mids.get(String(item.mid_code || '').trim()) || null;
@@ -130,47 +100,6 @@ const normalizeVolume = (value) => {
   const text = value.normalize('NFKC').replace(/\s+/g, '').trim();
   if (!text || !/\d/.test(text) || text.length > 30) return null;
   return text;
-};
-
-/**
- * 印字名の辞書（printNameDictionary.js。分類の間違いの記録から作る）で、AI の答えを直す
- *  ・辞書に、その印字名（foldName で畳んで、ぴったり同じもの）があれば、辞書の分類にする
- *  ・辞書が小分類・中分類までのとき: AI の答えが、その中に入っていれば、AI の答え（商品名まで）をそのまま使う。外れていれば、辞書の分類（商品名なし）にする
- *  ・辞書の分類が、今のカテゴリ表に無くなっていたら（表を変えたとき）、使わない
- * @param {string} itemName レシートの印字名
- * @param {{ main_category, category, sub_category, product_name }} result AI の答えを名前にしたもの
- */
-/**
- * DB の辞書（管理者が承認した、ユーザーの修正。list_print_name_rules）を、引きやすい形にする
- * @param {{ item_name, main_category, category, sub_category, product_name }[]} rows
- * @returns {Map<string, { main, category, sub, product }>}
- */
-export const buildRuleMap = (rows) => {
-  const map = new Map();
-  (rows || []).forEach((r) => {
-    if (!r?.item_name || !r.main_category || !r.category) return;
-    map.set(foldName(r.item_name), { main: r.main_category, category: r.category, sub: r.sub_category || null, product: r.product_name || null });
-  });
-  return map;
-};
-
-/**
- * @param {Map} [rules] DB の辞書（buildRuleMap）。ファイルの辞書より先に使う（管理者が、あとから承認した、新しい判断のため）
- */
-export const applyPrintNameDictionary = (itemName, result, rules = null) => {
-  const key = foldName(itemName);
-  const hit = rules?.get(key) || PRINT_NAME_DICTIONARY[key];
-  if (!hit || !hasMid(hit)) return result;
-  if (hit.product) {
-    const found = findProduct(hit, hit.product);
-    return found && found.category === hit.category ? toResult(found) : result;
-  }
-  const inside =
-    result.main_category === hit.main &&
-    result.category === hit.category &&
-    (!hit.sub || result.sub_category === hit.sub);
-  if (inside) return result;
-  return { main_category: hit.main, category: hit.category, sub_category: hit.sub || null, product_name: null };
 };
 
 /**
