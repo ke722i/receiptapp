@@ -44,4 +44,8 @@
 - 画像を足す・変えるときは、SVG を置いて avatars.js に足す。保存済みの id は変えない（変えると、その人のアイコンが「👤」に戻る）。
 - 印字名の辞書（`tools/build_print_dictionary.py`）: `dictionary_candidates.xlsx` の「候補」「候補なし」の両方を読む。行のどこか（A〜G 列）のセルが赤（FF0000）か青（0070C0）に塗られた行は、飛ばす（保留。12/02〜）。反映した行を Excel から消すときは、先に `dictionary_adopted.tsv` に写す。11/30 に「候補」の白・黄色 149 件を TSV に移した。12/02 に「候補なし」も読むようにして、辞書は 719 印字名になった。
 - 要確認（`src/utils/needsCheck.js`）= 未選択・商品名なし・AI が付けたままの「その他」。自分で選んだ「その他」は出さない（12/02〜）。印は `receipt_items.category_by_user`（migration `20261202000000_category_by_user.sql`、既定 false）。true にするのは: 確認画面・レシート詳細の編集で分類を変えた行、手で足した行、「前の分類にする」、同じ商品の分類をそろえる（`applyItemCategories(changes, { byUser: true })`）。自動の移動・元に戻すでは変えない。
+- 辞書の引き方・自動化（12/02〜）: 辞書まわりは `supabase/functions/parse-receipt/printNameMatch.js`（プロンプトを含まないので、ブラウザからも import する。catalog.js は再 export）。
+  - A: 印字名がぴったり無ければ、前の記号・番号（※・内*・240101※・◆・1点限り・先頭 1 文字の英字など。`printKey`）を外して引く。違う分類に分かれるキーは使わない。
+  - D: `src/utils/dictionaryFix.js` の `runDictionaryFix`。ホームを開いたとき（App.jsx。「その他」の自動移動のあと）、辞書（ファイル＋ `list_print_name_rules`）の印（`dictionaryFingerprint`）が端末の印（localStorage `receipt_app_dictfix_fp_<uid>`）と違えば、自分の未選択・商品名なしの明細（`category_by_user` が false、「その他」でない）を直す。トーストの「元に戻す」は、印 `category_by_user = true` を付けて戻す（次から自動で直さない）。
+  - B: 確認画面は、前の分類（`pastCategory.js`）を読み終わったら、自分で選んでいない商品に自動で当てる。上の帯「元に戻す」で AI の分類に戻す。自分で選んだ商品には「!」も出さない。
 - 登録済みの未選択・商品名なしの明細を、辞書で直す（12/02〜）: `npm run fix-dictionary`（`tools/fix_dictionary_items.mjs`）。`analytics.unclassified_item_names` を読み、印字名が `PRINT_NAME_DICTIONARY` と同じ（`foldName`）ものを、`applyPrintNameDictionary` と同じ規則で直す SQL（`tools/receipt_json/dictionary_fix.sql`。今の分類が同じ・商品名が空の明細だけを更新）を作る。「その他」・商品名がある明細は触らない。DB の辞書（print_name_rules）は読めないので対象外。SQL はユーザーが実行する。

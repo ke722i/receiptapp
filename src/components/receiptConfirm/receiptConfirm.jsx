@@ -163,11 +163,13 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
 
   const needsCount = items.filter((item) => needsCheckReason(item)).length;
 
-  // ---------- 前の分類（自分が前に登録した同じ商品と、分類が違うとき、知らせる。utils/pastCategory.js） ----------
-  //  分類は自動では変えない。行の「!」→ 吹き出しの「この分類にする」か、上の「すべて前の分類にする」を押したときだけ変える
+  // ---------- 前の分類（自分が前に登録した同じ商品と、分類が違うとき。utils/pastCategory.js） ----------
+  //  読み込んだら、自動で前の分類にする（12/02〜。自分で選んだ分類の商品は変えない）。上の帯の「元に戻す」で、AI の分類に戻せる
+  //  自動で変えたあとに、自分で別の分類にした商品は、「!」も出さない（自分の選び方を優先）
   const [pastIndex, setPastIndex] = useState(null); // 印字名（そろえた形）→ 前の分類。読み終わるまで null
-  const [dismissedPast, setDismissedPast] = useState(() => new Set()); // 「このままにする」を押した商品（id）
+  const [dismissedPast, setDismissedPast] = useState(() => new Set()); // 「このままにする」「元に戻す」をした商品（id）
   const [openPastId, setOpenPastId] = useState(null); // 吹き出しを開いている商品（id）
+  const [autoPast, setAutoPast] = useState(null); // 自動で前の分類にした商品 { 変える前の商品（id → 商品） }。無ければ null
   useEffect(() => {
     let cancelled = false;
     fetchMyItemNames().then((result) => {
@@ -177,12 +179,41 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
       cancelled = true;
     };
   }, []);
+  // 前の分類を読み終わったら、1 回だけ、自動で当てる
+  const autoPastDone = useRef(false);
+  useEffect(() => {
+    if (!pastIndex || autoPastDone.current) return;
+    autoPastDone.current = true;
+    const before = new Map();
+    const next = items.map((item) => {
+      if (item.categoryByUser) return item;
+      const path = pastCategoryOf(pastIndex, item);
+      if (!path) return item;
+      before.set(item.id, item);
+      return applyPastCategory(item, path);
+    });
+    if (before.size === 0) return;
+    setItems(next); // eslint-disable-line react-hooks/set-state-in-effect
+    setAutoPast(before);
+  }, [pastIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const pastById = new Map();
   items.forEach((item) => {
-    if (dismissedPast.has(item.id)) return;
+    if (dismissedPast.has(item.id) || item.categoryByUser) return;
     const path = pastCategoryOf(pastIndex, item);
     if (path) pastById.set(item.id, path);
   });
+  // 自動で前の分類にした商品を、AI の分類に戻す（そのあとに自分で直した商品は、戻さない）
+  const handleUndoAutoPast = () => {
+    if (!autoPast) return;
+    setItems((prev) =>
+      prev.map((item) => {
+        const old = autoPast.get(item.id);
+        return old && !item.categoryByUser ? { ...item, mainCategory: old.mainCategory, category: old.category, subCategory: old.subCategory, productName: old.productName } : item;
+      })
+    );
+    setDismissedPast((prev) => new Set([...prev, ...autoPast.keys()]));
+    setAutoPast(null);
+  };
 
   const handleApplyPast = (ids) => {
     const targets = new Map(ids.filter((id) => pastById.has(id)).map((id) => [id, pastById.get(id)]));
@@ -417,7 +448,19 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
           </div>
         </div>
 
-        {/* 前の分類と違う商品（自分が前に登録した同じ商品）。押したときだけ、前の分類にする */}
+        {/* 自動で、前に登録した分類にした商品 */}
+        {autoPast && (
+          <div className="past-category-summary">
+            <span>
+              <Icon name="check" size={15} strokeWidth={2.2} /> 前に登録した同じ商品に合わせて、{autoPast.size} 件の分類を直しました
+            </span>
+            <button type="button" className="past-category-apply-all" onClick={handleUndoAutoPast}>
+              元に戻す
+            </button>
+          </div>
+        )}
+
+        {/* 前の分類と違う商品（自動で直したあとに、残ったもの）。押したときだけ、前の分類にする */}
         {pastById.size > 0 && (
           <div className="past-category-summary">
             <span>
