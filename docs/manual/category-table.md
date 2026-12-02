@@ -91,7 +91,7 @@ npm run deploy-functions
 |---|---|
 | 1 | `npm run fix-dictionary` を実行する（DB を読んで、直る印字名の一覧「前 → 後・件数」を表示し、`tools/receipt_json/dictionary_fix.sql` を作る） |
 | 2 | 一覧を見て、**直したくないものは、SQL から消す** |
-| 3 | `dictionary_fix.sql` を、Supabase の SQL Editor に貼って、実行する（`UPDATE ○` と出る） |
+| 3 | `dictionary_fix.sql` を、Supabase の SQL Editor に貼って、実行する（「Success. No rows returned」と出れば成功。件数は出ません） |
 | 4 | アプリの「要確認」の数が減ったか確認する |
 
 - 直すのは、**未選択**と**商品名なし**の明細だけです。「その他」を選んだ明細・商品名がある明細は、変えません。
@@ -123,7 +123,7 @@ npm run deploy-functions
 |---|---|
 | 1 | `npm run fix-products` を実行する（DB を読んで、直る印字名の一覧「前 → 後・件数」を表示し、`tools/receipt_json/midonly_fix.sql` を作る） |
 | 2 | 一覧を見て、**直したくないものは、SQL から消す**（別の意味で、商品名が入っているだけのもの。例: 「キムチ鍋」→ キムチ） |
-| 3 | `midonly_fix.sql` を、Supabase の SQL Editor に貼って、実行する（`UPDATE ○` と出る） |
+| 3 | `midonly_fix.sql` を、Supabase の SQL Editor に貼って、実行する（「Success. No rows returned」と出れば成功。件数は出ません） |
 | 4 | アプリで、商品詳細・購入履歴に、反映されたか確認する |
 
 - 確かなものだけ直します。明細の中分類（AI が決めたもの）の中で、印字名に含まれる商品名が、1 つに決まるときだけです。別の中分類の商品名には、当てません。
