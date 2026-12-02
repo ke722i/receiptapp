@@ -369,3 +369,10 @@
   font-size: 11.5px;
   color: var(--primary-dark);
 }
+
+/* 変えたまま閉じようとしたときの確認（編集画面より前に出す） */
+.receipt-edit-confirm-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+}

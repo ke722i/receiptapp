@@ -103,17 +103,19 @@ def style_header(ws, widths):
 
 
 def add_result_columns(ws, result_col, last_row):
-    """「結果」の列に、OK / NG / 対象外 の選択肢と、色を付ける"""
+    """「結果」の列に、OK / NG / 対象外 / 要確認 の選択肢と、色を付ける"""
     letter = get_column_letter(result_col)
     rng = f"{letter}2:{letter}{max(last_row, 2) + 200}"  # 項目を足しても使えるよう、余裕を持たせる
-    dv = DataValidation(type="list", formula1='"OK,NG,対象外"', allow_blank=True)
-    dv.error = "OK・NG・対象外 から選んでください"
+    dv = DataValidation(type="list", formula1='"OK,NG,対象外,要確認"', allow_blank=True)
+    dv.error = "OK・NG・対象外・要確認 から選んでください"
     dv.errorTitle = "結果"
     ws.add_data_validation(dv)
     dv.add(rng)
     ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"OK"'], fill=PatternFill("solid", bgColor="C8E6C9", fgColor="C8E6C9")))
     ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"NG"'], fill=PatternFill("solid", bgColor="FFCDD2", fgColor="FFCDD2")))
     ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"対象外"'], fill=PatternFill("solid", bgColor="E0E0E0", fgColor="E0E0E0")))
+    # 要確認 = 確認のしかたが分からない・開発者の手伝いが要る項目（集計では、未実施に数える）
+    ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"要確認"'], fill=PatternFill("solid", bgColor="FFF3B0", fgColor="FFF3B0")))
     # 日付の列（結果の次）は、日付の表示にする
     for r in range(2, last_row + 1):
         ws.cell(row=r, column=result_col + 1).number_format = "yyyy-mm-dd"
