@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
  * 新しい版の公開に、開いたままのタブが気づく
  *  ・ビルドのたびに /version.json（ビルドの番号）を書き出している（vite.config.js）
  *  ・この画面のビルドの番号（__BUILD_ID__）と、公開中の /version.json を比べて、違えば「新しい版があります」を出す
- *  ・確かめるのは、開いて 30 秒後・10 分ごと・アプリに戻ったとき（別のタブ・アプリから戻ったとき）
+ *  ・確かめるのは、開いて 30 秒後・1 分ごと（12/02 に 10 分から短くした。version.json は 36 バイトなので軽い）・アプリに戻ったとき（別のタブ・アプリから戻ったとき）
  *  ・自動では再読み込みしない（入力中の内容が消えないように）。ユーザーが「更新する」を押す
  *  ・開発中（npm run dev）は、確かめない
  */
 
-const CHECK_EVERY_MS = 10 * 60 * 1000;
+const CHECK_EVERY_MS = 60 * 1000;
 const FIRST_CHECK_MS = 30 * 1000;
 // eslint-disable-next-line no-undef
 const CURRENT = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : '';
