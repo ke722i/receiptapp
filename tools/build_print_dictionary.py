@@ -109,6 +109,15 @@ def read_records():
     return records
 
 
+def is_skipped_row(ws, i):
+    """行のどこかのセルが、赤（保留）か青に塗られていれば、辞書に入れない"""
+    for col in range(1, 8):
+        fill = ws.cell(i, col).fill
+        if fill is not None and fill.fill_type and str(fill.fgColor.rgb).upper()[-6:] in ('FF0000', '0070C0'):
+            return True
+    return False
+
+
 def read_candidate_records():
     """dictionary_candidates.xlsx で、ユーザーが採用した行"""
     if not CANDIDATES.exists():
@@ -120,17 +129,19 @@ def read_candidate_records():
         for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
             item, cand, adopt = row[0], row[3], row[6]
             # G 列（採用）が赤く塗られた行は、保留（ユーザーがまだ決めていない）。辞書に入れない（11/30〜）
-            fill = ws.cell(i, 7).fill
-            if fill is not None and fill.fill_type and str(fill.fgColor.rgb).upper().endswith('FF0000'):
+            if is_skipped_row(ws, i):
                 continue
             adopt = str(adopt or '').strip()
             if not item or not adopt or adopt in ('×', 'x', 'X'):
                 continue
             right = str(cand or '').strip() if adopt in ('○', '〇', 'o', 'O') else adopt
             records.append({'row': i, 'item': str(item).strip(), 'wrong': '候補表', 'right': right})
-    # 「候補なし」シートは、ユーザーが頼んだときだけ読む（--with-nashi）。記入の途中の行を、辞書に入れないため（11/30〜）
-    if '候補なし' in wb.sheetnames and '--with-nashi' in sys.argv:
-        for i, row in enumerate(wb['候補なし'].iter_rows(min_row=2, values_only=True), 2):
+    # 「候補なし」シートも読む。赤・青に塗られた行は飛ばす（12/02〜）
+    if '候補なし' in wb.sheetnames:
+        ws = wb['候補なし']
+        for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
+            if is_skipped_row(ws, i):
+                continue
             item, right = row[0], str(row[4] or '').strip()
             if item and right:
                 records.append({'row': i, 'item': str(item).strip(), 'wrong': '候補なし表', 'right': right})

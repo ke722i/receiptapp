@@ -42,4 +42,4 @@
 - アイコンは、用意された画像（src/assets/avatars/ の SVG、一覧は src/constants/avatars.js）から選ぶ。任意の画像のアップロードはできない（Storage も使わない）。
 - 選んだ画像の id だけを、アカウントの情報（Supabase Auth の user_metadata.avatar）に保存する。DB の表・SQL の変更は無い。選んでいなければ「👤」。
 - 画像を足す・変えるときは、SVG を置いて avatars.js に足す。保存済みの id は変えない（変えると、その人のアイコンが「👤」に戻る）。
-- 印字名の辞書（`tools/build_print_dictionary.py`）: `dictionary_candidates.xlsx` の「候補」シートは、G 列（採用）が赤（FF0000）の行を保留として読まない（11/30〜）。「候補なし」シートは `--with-nashi` のときだけ読む（ユーザーが「候補なしも反映」と頼んだとき）。反映した行は `dictionary_adopted.tsv` に写して、Excel から消す。11/30 に「候補」の白・黄色 149 件を移した（辞書 277 件）。
+- 印字名の辞書（`tools/build_print_dictionary.py`）: `dictionary_candidates.xlsx` の「候補」「候補なし」の両方を読む。行のどこか（A〜G 列）のセルが赤（FF0000）か青（0070C0）に塗られた行は、飛ばす（保留。12/02〜）。反映した行を Excel から消すときは、先に `dictionary_adopted.tsv` に写す。11/30 に「候補」の白・黄色 149 件を TSV に移した。12/02 に「候補なし」も読むようにして、辞書は 719 印字名になった。
