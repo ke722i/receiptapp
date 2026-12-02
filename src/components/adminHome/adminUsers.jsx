@@ -5,6 +5,7 @@ import './adminHome.css';
 import { fetchAdminUsers, setTestAccount, setAdminRole } from '../../utils/adminDb';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
 import ConfirmDialog from '../confirmDialog/confirmDialog';
+import { showUndoToast } from '../../utils/undoToast';
 
 const SORTS = [
   { value: 'created', label: '登録が新しい順' },
@@ -71,11 +72,17 @@ export default function AdminUsers({ currentLoginId, onBack }) {
     return key ? [...list].sort((a, b) => b[key] - a[key]) : list;
   }, [users, query, sort]);
 
+  // 結果は、一覧の上に出すのに加えて、画面の下にも出す（長い一覧の下のほうで押したとき、上の文は見えないため）
+  const announce = (m) => {
+    setMessage(m);
+    showUndoToast({ message: m.text });
+  };
+
   const changeTest = async (u) => {
     setBusyId(u.user_id);
     const result = await setTestAccount(u.user_id, !u.is_test_account);
     setBusyId(null);
-    setMessage(
+    announce(
       result.success
         ? { type: 'success', text: `${u.login_id} を${u.is_test_account ? '一般' : 'テスト用'}にしました。` }
         : { type: 'error', text: result.error }
@@ -89,7 +96,7 @@ export default function AdminUsers({ currentLoginId, onBack }) {
     setBusyId(u.user_id);
     const result = await setAdminRole(u.user_id, value);
     setBusyId(null);
-    setMessage(
+    announce(
       result.success
         ? { type: 'success', text: `${u.login_id} の管理者の権限を${value ? '付けました' : '外しました'}。` }
         : { type: 'error', text: result.error }
