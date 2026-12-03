@@ -506,12 +506,6 @@ input:-webkit-autofill:active {
 }
 
 /* 「その他」は、自分で選んだこともあるので、控えめな灰色 */
-.needs-check-badge.is-other {
-  background: var(--surface-2);
-  border-color: var(--border);
-  color: var(--text-sub);
-}
-
 .app .category-cell .needs-check-badge {
   margin-top: 3px;
 }

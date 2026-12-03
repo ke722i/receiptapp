@@ -529,7 +529,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
                   const pastOpen = past && openPastId === item.id;
                   return (
                   <Fragment key={item.id}>
-                  <tr className={reason && reason !== 'その他' ? 'needs-check' : ''}>
+                  <tr className={reason ? 'needs-check' : ''}>
                     <td style={{ textAlign: 'center' }}>
                       <input
                         type="checkbox"
@@ -556,7 +556,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
                       {item.productName && (
                         <div className="product-label">{item.productName}</div>
                       )}
-                      {reason && <span className={`needs-check-badge ${reason === 'その他' ? 'is-other' : ''}`}>{reason}</span>}
+                      {reason && <span className="needs-check-badge">{reason}</span>}
                       {/* 前の分類と違う: 「!」。押すと、下に吹き出し */}
                       {past && (
                         <button
