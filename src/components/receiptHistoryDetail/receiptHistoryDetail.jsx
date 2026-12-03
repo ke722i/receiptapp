@@ -520,7 +520,7 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
                   const reason = needsCheckReason(item);
                   if (needsOnly && needsCount > 0 && !reason) return null;
                   return (
-                  <tr key={item.id ?? index} className={reason && reason !== 'その他' ? 'needs-check' : ''}>
+                  <tr key={item.id ?? index} className={reason ? 'needs-check' : ''}>
                     {isEditing && (
                       <td style={{ textAlign: 'center' }}>
                         <input
@@ -550,7 +550,7 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
                       )}
                       {item.category}
                       {item.productName && <div className="product-label">{item.productName}</div>}
-                      {reason && <span className={`needs-check-badge ${reason === 'その他' ? 'is-other' : ''}`}>{reason}</span>}
+                      {reason && <span className="needs-check-badge">{reason}</span>}
                     </td>
                     <td className="discount-cell">
                       {item.isDiscount ? <span className="discount-yes">あり</span> : <span className="discount-none">－</span>}
