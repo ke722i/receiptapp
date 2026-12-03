@@ -1,8 +1,8 @@
 import { CATEGORY_TREE } from '../_shared/categoryData.js';
-import { foldName, findProduct, hasMid, toResult, buildRuleMap, applyPrintNameDictionary } from './printNameMatch.js';
+import { foldName, findProduct, hasMid, toResult, buildRuleMap, applyPrintNameDictionary, resolveAnswer } from './printNameMatch.js';
 
 // 辞書まわり（printNameMatch.js）は、これまでどおり、ここからも使える（JSON の取り込みツール・fix-dictionary）
-export { foldName, findProduct, hasMid, buildRuleMap, applyPrintNameDictionary };
+export { foldName, findProduct, hasMid, buildRuleMap, applyPrintNameDictionary, resolveAnswer };
 
 /*
  * AI に渡すカテゴリ表を作る。
@@ -65,28 +65,21 @@ const matchCategoryPath = (itemName) => {
   return best;
 };
 
-// AI の答え（中分類の M番号＋商品名）を 4階層の名前に変換する
+// AI の答え（中分類の M番号＋小分類・商品名の名前、または大分類の名前）を 4階層の名前に変換する
+//  決められたところまで決めて、決められない階層は「その他」にする（12/03〜。printNameMatch.js の resolveAnswer）
 const resolveCategory = (item) => {
   const mid = CATALOG.mids.get(String(item.mid_code || '').trim()) || null;
 
-  // 商品名で決める（今の答えの形）
-  const found = findProduct(mid, item.product_name);
-  if (found) return toResult(found);
-
   // 古い答えの形（P番号）。今の表の番号として読む
   const product = CATALOG.products.get(String(item.product_code || '').trim());
-  if (product && !item.product_name) return toResult(product);
+  if (product && !item.product_name && !item.sub_name) return toResult(product);
 
-  // 商品が決まらない → 中分類まで
-  if (mid) {
-    return { main_category: mid.main, category: mid.category, sub_category: null, product_name: null };
-  }
+  const answered = resolveAnswer(mid, item);
+  if (answered) return answered;
 
-  // AI の番号が不正 → 商品名の文字列一致で中分類まで推定
+  // AI の番号が不正 → 商品名の文字列一致で中分類まで推定（小分類は「その他」）
   const guessed = matchCategoryPath(item.item_name);
-  if (guessed) {
-    return { main_category: guessed.main, category: guessed.category, sub_category: null, product_name: null };
-  }
+  if (guessed) return resolveAnswer(guessed, {});
 
   return { main_category: null, category: '未選択', sub_category: null, product_name: null };
 };
@@ -140,11 +133,16 @@ export const PROMPT_TEXT = `レシート画像から情報を抽出してくだ�
 - is_discount: 対象商品が値引き・割引されているか(boolean)。値引きの行がすぐ下・横にある商品や、値引きのシールの印字がある商品は true
 - volume: レシートの印字名に容量・数量が書かれていれば、その表記を単位つきで（例: "900ml" "1L" "300g" "10個" "6枚切"）。
   印字名に書かれていなければ必ず null。商品から推測しない。
-- mid_code: 下の「カテゴリ表」から、その商品が入る中分類の M番号 を1つ（例: "M3"）。分からなければ null。
+- mid_code: 下の「カテゴリ表」から、その商品が入る中分類の M番号 を1つ（例: "M3"）。中分類が決められなければ null。
 - product_name: その中分類（mid_code の【 】の下）に並ぶ商品名から、その商品に最も当てはまるものを1つ、
   **表に書かれた文字のとおりに**写す（例: "牛乳"、"ステーキ用（ヒレ）"）。言いかえ・省略・新しい名前を作らない。
-  当てはまる商品名がなければ必ず null（無理に当てはめない。中分類だけ分かれば mid_code だけ入れる）。
-- 選び方: まず、商品の種類から大分類（常温・冷蔵・冷凍・日用品・肉・魚・野菜果物）を決め、次に中分類、最後に、その中分類の商品名を選ぶ。
+  当てはまる商品名がなければ必ず null（無理に当てはめない）。
+- sub_name: product_name が null のとき、その中分類の中で、その商品が入る小分類の名前（「小分類: 」の前の文字のとおり）。
+  小分類も決められなければ null。product_name が決まったときは null でよい。
+- main_name: mid_code が null のとき、大分類の名前（常温・冷蔵・冷凍・日用品・肉・魚・野菜果物 のどれか）。決められなければ null。
+- 決められるところまで決める: 商品名 → 小分類 → 中分類 → 大分類 の順に、決められたところまで答える。
+  決められなかった階層は、アプリが、その分類の「その他」に入れる（例: 小分類までなら「○○のその他」）。推測で当てはめない。
+- 選び方: まず、商品の種類から大分類（常温・冷蔵・冷凍・日用品・肉・魚・野菜果物）を決め、次に中分類、次に小分類、最後に商品名を選ぶ。
   名前が似ていても、別の中分類の商品名は選ばない（例: 刺身の「ぶり」と、切り身の「ぶり」は別の中分類）。
 - M番号は、表に載っているものだけを使うこと。
 
@@ -169,7 +167,9 @@ export const RESPONSE_SCHEMA = {
           is_discount: { type: 'BOOLEAN' },
           volume: { type: 'STRING', nullable: true },
           mid_code: { type: 'STRING', nullable: true },
+          sub_name: { type: 'STRING', nullable: true },
           product_name: { type: 'STRING', nullable: true },
+          main_name: { type: 'STRING', nullable: true },
         },
         required: ['item_name', 'price', 'is_discount'],
       },

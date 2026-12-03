@@ -1,7 +1,7 @@
 // アプリの解析と同じ指示文・カテゴリ表（中分類の M番号つき）を、Gemini のチャットに貼る文字ファイルに書き出す。
 // 使い方（プロジェクトの直下で）: node tools/export_gemini_prompt.mjs
 //  → tools/gemini_chat_prompt.txt ができる（Git には入れない）。アプリと同じ表から作る。
-//    返ってくる JSON は、中分類の M番号＋商品名（文字）。商品名は、表が変わっても、そのまま名前で戻せる（M番号だけは、作った指示文の版に合わせる）。
+//    返ってくる JSON は、中分類の M番号＋小分類・商品名（文字）。中分類が決まらなければ大分類の名前。決められない階層は、取り込みで「その他」になる（12/03〜）。商品名は、表が変わっても、そのまま名前で戻せる（M番号だけは、作った指示文の版に合わせる）。
 //    カテゴリ表を更新したら（アプリ内の提案で商品が増えたときも）、作り直す。
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +19,12 @@ const FORMAT = `
     "purchase_date": "YYYY-MM-DD",
     "total": レシートに印字された合計金額（数値。読めなければ null）,
     "items": [
-      {"item_name": "…", "price": 198, "is_discount": false, "volume": null, "mid_code": "M12", "product_name": "牛乳"}
+      {"item_name": "…", "price": 198, "is_discount": false, "volume": null, "mid_code": "M12", "sub_name": null, "product_name": "牛乳", "main_name": null},
+      {"item_name": "…", "price": 150, "is_discount": false, "volume": null, "mid_code": "M20", "sub_name": "和菓子（常温）", "product_name": null, "main_name": null}
     ]
   }
 ]}
+- カテゴリは、決められるところまで（商品名 → 小分類 → 中分類 → 大分類）答える。決められない階層は null（推測で当てはめない）。
 - 値引き行（「値引」「-50」など）は、独立した商品にせず、直前の商品の is_discount を true にする（price は値引き前の金額のまま）。
 - 軽減税率の印（※）などの記号は、item_name に含めない。
 - 小計・合計・お預り・お釣り・税の行は、商品に含めない。
