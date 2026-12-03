@@ -58,13 +58,20 @@ const buildLooseMap = (entries) => {
 const FILE_LOOSE = buildLooseMap(Object.entries(PRINT_NAME_DICTIONARY));
 
 // ---------- カテゴリ表の索引 ----------
+export const OTHER = 'その他';
 const byMid = new Map(); // '大分類>中分類' -> Map(畳んだ商品名 -> { main, category, sub, product })
 const byName = new Map(); // 畳んだ商品名 -> [{ main, category, sub, product }]
+const subsByMid = new Map(); // '大分類>中分類' -> Map(畳んだ小分類名 -> 小分類名)
+const mains = new Map(); // 畳んだ大分類名 -> 大分類名
 CATEGORY_TREE.forEach((top) => {
+  mains.set(foldName(top.name), top.name);
   top.categories.forEach((mid) => {
     const inMid = new Map();
     byMid.set(`${top.name}>${mid.name}`, inMid);
+    const subs = new Map();
+    subsByMid.set(`${top.name}>${mid.name}`, subs);
     (mid.subCategories || []).forEach((sub) => {
+      subs.set(foldName(sub.name), sub.name);
       (sub.items || []).forEach((product) => {
         const path = { main: top.name, category: mid.name, sub: sub.name, product };
         const key = foldName(product);
@@ -104,6 +111,33 @@ export const findProduct = (mid, productName) => {
 export const hasMid = (mid) => !!mid && byMid.has(`${mid.main}>${mid.category}`);
 
 /**
+ * AI の答え（中分類＋小分類の名前＋商品名、または大分類の名前）を、決められたところまでの分類にする（12/03〜）
+ *  ・商品名まで決まる → その商品
+ *  ・小分類まで（商品名が表に無い・空）→ 商品名を「その他」
+ *  ・中分類まで → 小分類を「その他」
+ *  ・大分類まで → 中分類を「その他」
+ *  ・何も決まらない → null（呼ぶ側で、未選択などにする）
+ *  「その他」より下の階層は、空（null）にする（アプリで「その他」を選んだときと同じ形）
+ * @param {{ main, category } | null} mid 今の表にある中分類（無ければ null）
+ * @param {{ main_name?, sub_name?, product_name? }} answer
+ */
+export const resolveAnswer = (mid, answer) => {
+  const okMid = hasMid(mid) ? mid : null;
+  if (answer?.product_name) {
+    const found = findProduct(okMid, answer.product_name);
+    if (found) return toResult(found);
+  }
+  if (okMid) {
+    const sub = subsByMid.get(`${okMid.main}>${okMid.category}`)?.get(foldName(answer?.sub_name));
+    if (sub) return { main_category: okMid.main, category: okMid.category, sub_category: sub, product_name: OTHER };
+    return { main_category: okMid.main, category: okMid.category, sub_category: OTHER, product_name: null };
+  }
+  const main = mains.get(foldName(answer?.main_name));
+  if (main) return { main_category: main, category: OTHER, sub_category: null, product_name: null };
+  return null;
+};
+
+/**
  * DB の辞書（管理者が承認した、ユーザーの修正。list_print_name_rules）を、引きやすい形にする
  * @param {{ item_name, main_category, category, sub_category, product_name }[]} rows
  * @returns {Map<string, { main, category, sub, product }>}（printKey で引く表も、中に持つ）
@@ -131,7 +165,7 @@ export const lookupDictionary = (itemName, rules = null) => {
 /**
  * 印字名の辞書で、分類を直す
  *  ・辞書の分類が、今のカテゴリ表に無くなっていたら（表を変えたとき）、使わない
- *  ・辞書が小分類・中分類までのとき: 今の分類が、その中に入っていれば、今の分類（商品名まで）を使う。外れていれば、辞書の分類（商品名なし）にする
+ *  ・辞書が小分類・中分類までのとき: 今の分類が、その中に入っていれば、今の分類（商品名まで）を使う。外れていれば、辞書の分類にして、下の階層は「その他」にする
  * @param {string} itemName レシートの印字名
  * @param {{ main_category, category, sub_category, product_name }} result 今の分類（AI の答えなど）
  * @param {Map} [rules] DB の辞書（buildRuleMap）。ファイルの辞書より先に使う
@@ -148,7 +182,10 @@ export const applyPrintNameDictionary = (itemName, result, rules = null) => {
     result.category === hit.category &&
     (!hit.sub || result.sub_category === hit.sub);
   if (inside) return result;
-  return { main_category: hit.main, category: hit.category, sub_category: hit.sub || null, product_name: null };
+  // 辞書が小分類まで → 商品名を「その他」、中分類まで → 小分類を「その他」（12/03〜。決められない階層は「その他」）
+  return hit.sub
+    ? { main_category: hit.main, category: hit.category, sub_category: hit.sub, product_name: OTHER }
+    : { main_category: hit.main, category: hit.category, sub_category: OTHER, product_name: null };
 };
 
 /** 辞書の中身が変わったかを調べる印（ファイルの辞書の件数と中身、DB の辞書の件数と中身） */

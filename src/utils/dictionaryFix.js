@@ -10,7 +10,7 @@ import { OTHER } from './categoryUtils';
 /*
  * 印字名の辞書が増えたら、登録済みの自分の明細（未選択・商品名なし）を、自動で直す（12/02〜。tools/fix_dictionary_items.mjs のアプリ版）
  *  ・辞書（ファイルの辞書＋管理者が承認した DB の辞書）の中身が、前に調べたときから変わったときだけ動く（端末ごとの印）
- *  ・直すのは、未選択・商品名なしで、自分で選んだ分類ではない明細だけ（「その他」・商品名がある明細は触らない）
+ *  ・直すのは、未選択・商品名なし・AI が付けた「その他」で、自分で選んだ分類ではない明細だけ（商品名が決まっている明細は触らない）
  *  ・直し方は、レシートの解析のときと同じ（applyPrintNameDictionary）
  *  ・「元に戻す」で戻した明細は、「自分で選んだ」の印を付けて戻す（次から、自動では直さない）
  *  ・失敗があったときは、印を更新しない（次に開いたとき、残りをやり直す）
@@ -44,8 +44,6 @@ const loadRules = async () => {
   }
 };
 
-const isOther = (p) => p.main === OTHER || p.category === OTHER || p.sub === OTHER || p.product === OTHER;
-
 /**
  * @returns {Promise<{ ran: boolean, moves: { id, itemName, from, to }[] }>}
  */
@@ -61,22 +59,22 @@ export const runDictionaryFix = async (userId) => {
   const plan = [];
   loaded.data.forEach((item) => {
     const p = item.path;
-    if (item.byUser || isOther(p)) return;
+    if (item.byUser) return; // 自分で選んだ分類（「その他」も）は、触らない
     const unselected = !p.category || p.category === '未選択';
-    if (!unselected && p.product) return; // 商品名まで決まっている
-    const before = { main_category: p.main || null, category: p.category || '未選択', sub_category: p.sub || null, product_name: null };
+    if (!unselected && p.product && p.product !== OTHER) return; // 商品名まで決まっている
+    const before = { main_category: p.main || null, category: p.category || '未選択', sub_category: p.sub || null, product_name: p.product || null };
     const after = applyPrintNameDictionary(item.itemName, before, rules);
     if (!after.category || after.category === '未選択') return;
     const same =
       (after.main_category || null) === before.main_category &&
       after.category === before.category &&
       (after.sub_category || null) === before.sub_category &&
-      !after.product_name;
+      (after.product_name || null) === before.product_name;
     if (same) return;
     plan.push({
       id: item.id,
       itemName: item.itemName,
-      from: { main: p.main || '', category: p.category || '未選択', sub: p.sub || null, product: null },
+      from: { main: p.main || '', category: p.category || '未選択', sub: p.sub || null, product: p.product || null },
       to: { main: after.main_category, category: after.category, sub: after.sub_category || null, product: after.product_name || null },
     });
   });

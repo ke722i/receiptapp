@@ -21,7 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveItems, findProduct, applyPrintNameDictionary } from '../supabase/functions/parse-receipt/catalog.js';
+import { resolveItems, applyPrintNameDictionary, resolveAnswer } from '../supabase/functions/parse-receipt/catalog.js';
 import { normalizeStoreName } from '../src/utils/storeNameNormalizer.js';
 import { CATEGORY_TREE } from '../src/constants/categoryData.js';
 
@@ -88,28 +88,21 @@ CATEGORY_TREE.forEach((top) =>
 );
 /**
  * JSON の答えを、カテゴリの名前に戻す。決められなければ、null（呼び出し側で、アプリと同じ名前の一致に任せる）
- *  ・今の形（11/19〜）: 中分類の M番号（指示文の版の番号）＋ 商品名（文字）。商品名は、今の表で探す（findProduct。表が変わっても、ずれない）
+ *  ・今の形（12/03〜）: 中分類の M番号（指示文の版の番号）＋ 小分類の名前（sub_name）＋ 商品名（文字）、中分類が無ければ大分類の名前（main_name）。
+ *    決められたところまで決めて、決められない階層は「その他」にする（アプリと同じ resolveAnswer）
+ *  ・11/19〜12/02 の形: M番号 ＋ 商品名（sub_name なし）。商品名が無ければ、小分類を「その他」にする
  *  ・古い形: P番号・M番号（指示文の版の番号）
  */
 const resolveByPrompt = (prompt, item) => {
   const promptMid = prompt.mids.get(String(item.mid_code || '').trim()) || null;
-  if (item.product_name) {
-    const found = findProduct(promptMid, item.product_name);
-    if (found) return { main_category: found.main, category: found.category, sub_category: found.sub, product_name: found.product };
-    if (promptMid && tableMids.has(`${promptMid.main}>${promptMid.category}`)) {
-      return { main_category: promptMid.main, category: promptMid.category, sub_category: null, product_name: null };
-    }
-    return null;
-  }
+  const mid = promptMid && tableMids.has(`${promptMid.main}>${promptMid.category}`) ? promptMid : null;
+  if (item.product_name || item.sub_name || item.main_name) return resolveAnswer(mid, item);
   const p = prompt.products.get(String(item.product_code || '').trim());
   if (p && tablePaths.has(`${p.main}>${p.category}>${p.sub}>${p.product}`)) {
     return { main_category: p.main, category: p.category, sub_category: p.sub, product_name: p.product };
   }
-  const mid = prompt.mids.get(String(item.mid_code || '').trim()) || (p ? { main: p.main, category: p.category } : null);
-  if (mid && tableMids.has(`${mid.main}>${mid.category}`)) {
-    return { main_category: mid.main, category: mid.category, sub_category: null, product_name: null };
-  }
-  return null;
+  const pMid = mid || (p && tableMids.has(`${p.main}>${p.category}`) ? { main: p.main, category: p.category } : null);
+  return pMid ? resolveAnswer(pMid, {}) : null;
 };
 
 const q = (value) => (value === null || value === undefined || value === '' ? 'null' : `'${String(value).replace(/'/g, "''")}'`);
