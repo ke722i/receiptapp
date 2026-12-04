@@ -9,7 +9,7 @@ import { countNeedsCheck } from '../../utils/needsCheck';
 import { SkeletonList, EmptyState } from '../common/common';
 import Icon from '../icon/icon';
 
-export default function ReceiptHistoryList({ onBack, onSelectReceiptDetail, onOpenCamera }) {
+export default function ReceiptHistoryList({ onSelectReceiptDetail, onOpenCamera }) {
   // 一覧は、一度読んだら覚えておく（2 回目からは、すぐ出る。utils/receiptCache.js）
   const { receipts, loading, errorMessage } = useReceiptHistory();
   // レシート詳細から戻ってきたときは、絞り込みを元に戻す（あらためて開いたときは、絞り込みなし）
@@ -55,9 +55,7 @@ export default function ReceiptHistoryList({ onBack, onSelectReceiptDetail, onOp
     <div className="receipt-history-container">
       {/* 1. ヘッダー */}
       <header className="receipt-history-header">
-        <button type="button" className="back-button" onClick={onBack} aria-label="戻る">
-          ‹
-        </button>
+        <div className="header-right-spacer"></div>
         <h1 className="header-title">レシート</h1>
         <div className="header-right-spacer"></div>
       </header>

@@ -24,17 +24,6 @@
   box-sizing: border-box;
 }
 
-.store-list-header .back-button {
-  background: none;
-  border: none;
-  color: #ffffff;
-  font-size: 32px;
-  font-weight: 300;
-  cursor: pointer;
-  line-height: 1;
-  padding: 0 8px;
-}
-
 .store-list-header .header-title {
   font-size: 18px;
   font-weight: bold;
