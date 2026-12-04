@@ -11,6 +11,7 @@ import { deleteMyAccount } from '../../utils/accountDb';
 import { THEME_OPTIONS, loadTheme, saveTheme } from '../../utils/theme';
 import './settings.css';
 import '../confirmDialog/confirmDialog.css';
+import { showErrorBanner } from '../../utils/errorBanner';
 
 export default function Settings({
   avatarId = '',
@@ -30,7 +31,6 @@ export default function Settings({
   const [sharePrices, setSharePrices] = useState(false);
   const [shareLoading, setShareLoading] = useState(true);
   const [shareSaving, setShareSaving] = useState(false);
-  const [shareError, setShareError] = useState('');
   const [legalDoc, setLegalDoc] = useState(null); // 表示中の利用規約 / プライバシーポリシー
   // 表示（自動・ライト・ダーク）。押すと、すぐ切り替わり、端末に覚える（utils/theme.js）
   const [theme, setTheme] = useState(loadTheme);
@@ -44,7 +44,7 @@ export default function Settings({
     fetchSharePrices().then((result) => {
       if (cancelled) return;
       if (result.success) setSharePrices(result.data);
-      else setShareError(result.error);
+      else showErrorBanner(result.error);
       setShareLoading(false);
     });
     return () => {
@@ -53,14 +53,13 @@ export default function Settings({
   }, []);
 
   const handleToggleShare = async (next) => {
-    setShareError('');
     setShareSaving(true);
     setSharePrices(next);
     const result = await updateSharePrices(next);
     setShareSaving(false);
     if (!result.success) {
       setSharePrices(!next); // 保存できなければ元に戻す
-      setShareError(result.error);
+      showErrorBanner(result.error);
     }
   };
 
@@ -285,7 +284,6 @@ export default function Settings({
               <p>
                 {SHARING_SUMMARY.notShared.join('・')}は表示されません。いつでもオフにできます。
               </p>
-              {shareError && <p className="settings-error">{shareError}</p>}
             </div>
             <div className="settings-links">
               <button type="button" className="link-button" onClick={() => setLegalDoc(TERMS)}>

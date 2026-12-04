@@ -1,0 +1,54 @@
+/* 新しい版のお知らせ（updateBanner）と同じ形で、赤。重なるときは、エラーが上 */
+.error-banner {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: #c5221f;
+  color: #ffffff;
+  box-shadow: var(--shadow-pop);
+  z-index: 10010;
+  font-size: 14px;
+  font-weight: 700;
+  animation: error-banner-in 0.25s ease-out;
+}
+
+.error-banner .icon {
+  flex-shrink: 0;
+}
+
+.error-banner-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.error-banner-button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #c5221f;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@keyframes error-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
