@@ -34,7 +34,7 @@ import AnnouncementPopup from './components/announcementPopup/announcementPopup'
 import ReassignOther from './components/reassignOther/reassignOther';
 import { runAutoReassign, undoAutoReassign } from './utils/reassignRun';
 import { runDictionaryFix, undoDictionaryFix } from './utils/dictionaryFix';
-import { loadRuns, addSkipIds } from './utils/reassignOther';
+import { loadRuns, addSkipIds, removeSkipIds } from './utils/reassignOther';
 import { prepareRecategorize } from './utils/recategorize';
 import SameItemFix from './components/sameItemFix/sameItemFix';
 import { showUndoToast } from './utils/undoToast';
@@ -523,6 +523,11 @@ function App() {
           showSource={false}
           badges={{ same: '同じ名前', similar: 'ほかの言葉あり' }}
           onKeep={(ids) => addSkipIds(userId, ids)}
+          onKeepAll={(groups) => {
+            const ids = groups.flatMap((g) => g.items.map((i) => i.id));
+            addSkipIds(userId, ids);
+            return () => removeSkipIds(userId, ids);
+          }}
           onClose={() => setRecatGroups(null)}
         />
       )}
@@ -612,6 +617,7 @@ function App() {
           key={parsedReceiptData?._scanId || 'receipt-confirm-screen'}
           imageSrc={selectedImage}
           parsedData={parsedReceiptData}
+          userId={userId}
           onBack={() => setCurrentScreen('receiptScanner')}
           onSaveComplete={() => setCurrentScreen('receiptSuccess')}
         />
@@ -665,6 +671,7 @@ function App() {
       {currentScreen === 'receiptHistoryDetail' && (
         <ReceiptHistoryDetail
           receipt={selectedReceipt}
+          userId={userId}
           onBack={() => setCurrentScreen(receiptDetailBackScreen)}
           onUpdate={setSelectedReceipt} // 編集して保存した内容を、親が持つレシートにも反映
         />

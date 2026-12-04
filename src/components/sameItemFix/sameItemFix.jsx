@@ -18,6 +18,7 @@ import { unitPriceText } from '../../utils/volume';
  * @param {string} [lead] 上の説明（無ければ、同じ商品をそろえるときの文）
  * @param {boolean} [showSource] 直す先の下に「「印字名」で選んだ分類」を出すか
  * @param {{ same: string, similar: string }} [badges] 印の文字
+ * @param {(groups) => () => void} onKeepAll 「そのままでいい」を押したとき（一覧の全部を覚える）。返り値は、元に戻す関数
  * @param {(ids: any[]) => void} [onKeep] 直したとき、チェックを外していた明細の id（もう出さないために覚える）
  */
 export default function SameItemFix({
@@ -29,6 +30,7 @@ export default function SameItemFix({
   showSource = true,
   badges = { same: '同じ商品', similar: '似ている' },
   onKeep,
+  onKeepAll,
 }) {
   const [checked, setChecked] = useState(
     () => new Set(groups.flatMap((g) => g.items.filter((i) => i.match === 'same').map((i) => i.id)))
@@ -76,6 +78,19 @@ export default function SameItemFix({
     });
     if (onKeep) onKeep(groups.flatMap((g) => g.items.filter((i) => !checked.has(i.id)).map((i) => i.id)));
     if (onFixed) onFixed(result.doneIds.length);
+    onClose();
+  };
+
+  // 一覧の全部を、今の分類のままにする（チェックの有無は関係ない）
+  const handleKeepAll = () => {
+    const undo = onKeepAll(groups);
+    showUndoToast({
+      message: 'このままにしました（もう聞きません）',
+      onUndo: () => {
+        undo();
+        showUndoToast({ message: '元に戻しました' });
+      },
+    });
     onClose();
   };
 
@@ -144,6 +159,9 @@ export default function SameItemFix({
             {busy ? '直しています…' : `選んだ ${checked.size} 件を直す`}
           </button>
         </div>
+        <button type="button" className="same-fix-button same-fix-keep" onClick={handleKeepAll} disabled={busy}>
+          そのままでいい（もう聞かない）
+        </button>
       </div>
     </div>
   );

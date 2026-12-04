@@ -2,7 +2,7 @@ import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import './receiptConfirm.css';
 import { saveReceiptToDatabase, hasDuplicateReceipt, fetchMyItemNames } from '../../utils/receiptDb';
 import { buildPastCategoryIndex, pastCategoryOf, applyPastCategory } from '../../utils/pastCategory';
-import { prepareSameItemFix, itemPath } from '../../utils/sameItemFix';
+import { prepareSameItemFix, keepSameItems, itemPath } from '../../utils/sameItemFix';
 import SameItemFix from '../sameItemFix/sameItemFix';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
 import { OTHER, formatPath } from '../../utils/categoryUtils';
@@ -21,7 +21,7 @@ import { recordCategoryCorrections, pathOf } from '../../utils/categoryCorrectio
 import { onRowToggle } from '../../utils/rowToggle';
 import Icon from '../icon/icon';
 
-export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveComplete }) {
+export default function ReceiptConfirm({ userId, imageSrc, parsedData, onBack, onSaveComplete }) {
   // 店名（チェーン）と店舗名（支店）は別の入力欄。AI が読み取った「ディオ 和泉店」は、2 つに分けて入れる
   const [storeChain, setStoreChain] = useState(() => splitStoreName(parsedData?.store_name).chain);
   const [storeBranch, setStoreBranch] = useState(() => splitStoreName(parsedData?.store_name).branch);
@@ -335,7 +335,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
           return !original || JSON.stringify(original.path) !== JSON.stringify(pathOf(item));
         })
         .map((item) => ({ printName: item.printName, path: itemPath(item) }));
-      const groups = await prepareSameItemFix(sources, { excludeReceiptId: result.receiptId });
+      const groups = await prepareSameItemFix(sources, { excludeReceiptId: result.receiptId, userId });
       setIsSaving(false);
       if (groups.length > 0) {
         setFixGroups(groups); // 閉じたら、完了の画面へ
@@ -678,6 +678,7 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
         <SameItemFix
           groups={fixGroups}
           title="前に登録した同じ商品も直しますか？"
+          onKeepAll={(groups) => keepSameItems(userId, groups)}
           onClose={() => {
             setFixGroups(null);
             if (onSaveComplete) onSaveComplete();

@@ -211,6 +211,15 @@
   color: var(--on-primary);
 }
 
+.same-fix-keep {
+  flex: none;
+  width: 100%;
+  margin-top: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+}
+
 /* レシート詳細の入口（常に出す。同じ商品が、ほかのレシートで違う分類のとき） */
 .same-fix-entry {
   display: flex;

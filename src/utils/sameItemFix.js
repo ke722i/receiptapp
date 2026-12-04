@@ -3,9 +3,11 @@
 //  ・「似ている」: そろえた印字名の、片方がもう片方を含む（短いほうが 3 文字以上）か、2 文字ずつの重なりが大きい（0.6 以上）。
 //    店ごとの書き方の違い（例: 「天然水」と「サントリー天然水」）を拾う。別の商品のこともあるので、チェックは付けない（ユーザーが選ぶ）
 //  ・自分のレシートだけ。書き換えるのは、ユーザーが「直す」を押したときだけ
+//  ・「そのままでいい」を押したもの（明細 × 直し先の分類）は、もう出さない。別の分類を直し先にしたときは、また出る
 import { normalizeItemName } from './itemNameGroup';
 import { isValidProductPath, isOtherPath, productKey } from './categoryUtils';
 import { fetchMyItemsForFix } from './receiptDb';
+import { loadSkipIds, addSkipIds, removeSkipIds } from './reassignOther';
 
 const SIMILAR_MIN_CONTAIN = 3; // 含む、とみなす短いほうの文字数
 const SIMILAR_DICE = 0.6; // 2 文字ずつの重なり（Dice 係数）
@@ -45,6 +47,16 @@ export const nameMatch = (keyA, keyB) => {
   return null;
 };
 
+/** 「そのままでいい」を覚える形（「その他」の見直しと同じ一覧に入れるので、明細の id だけの形と区別する） */
+const keepKey = (itemId, path) => `fix:${itemId}>${productKey(path)}`;
+
+/** 一覧に出ている明細を、全部「そのままでいい」にする。返り値は、元に戻す関数 */
+export const keepSameItems = (userId, groups) => {
+  const keys = groups.flatMap((g) => g.items.map((i) => keepKey(i.id, g.source.path)));
+  addSkipIds(userId, keys);
+  return () => removeSkipIds(userId, keys);
+};
+
 /** 直す先に使える分類（商品名まで決まっていて、「その他」でなく、今の表にある） */
 export const isFixTarget = (path) => !!path && !!path.product && !isOtherPath(path) && isValidProductPath(path);
 
@@ -52,11 +64,11 @@ export const isFixTarget = (path) => !!path && !!path.product && !isOtherPath(pa
  * 直した商品（sources）と、同じ・似た過去の明細を探す
  * @param {{ printName: string, path: { main, category, sub, product } }[]} sources 直した商品と、直した後の分類
  * @param {{ id, receiptId, itemName, path, purchaseDate, storeName }[]} pastRows 自分の明細（fetchMyItemsForFix）
- * @param {{ excludeReceiptId?: any, excludeItemIds?: any[] }} [options] 今のレシート・今の明細は除く
+ * @param {{ excludeReceiptId?: any, excludeItemIds?: any[], skipKeys?: string[] }} [options] 今のレシート・今の明細と、「そのままでいい」にしたものは除く
  * @returns {{ source: { printName, path }, items: { id, receiptId, itemName, path, purchaseDate, storeName, match: 'same'|'similar' }[] }[]}
  *   直す先ごと（同じ印字名・同じ分類の sources は 1 つにまとめる）。直す先は、「同じ」がある先が上・「似ている」だけの先が下。明細は、同じ → 似ている、購入日の新しい順。1 つの明細は 1 か所にだけ入る（同じが優先）
  */
-export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, excludeItemIds = [] } = {}) => {
+export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, excludeItemIds = [], skipKeys = [] } = {}) => {
   const groups = [];
   const seenGroup = new Map(); // 印字名（そろえた形）+ 分類 → group
   (sources || []).forEach((src) => {
@@ -72,6 +84,7 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
   if (groups.length === 0) return [];
 
   const excluded = new Set((excludeItemIds || []).map(String));
+  const skipped = new Set((skipKeys || []).map(String));
   (pastRows || []).forEach((row) => {
     if (excluded.has(String(row.id))) return;
     if (excludeReceiptId !== null && excludeReceiptId !== undefined && String(row.receiptId) === String(excludeReceiptId)) return;
@@ -86,6 +99,7 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
     });
     if (!best) return;
     if (productKey(row.path) === productKey(best.group.source.path)) return; // すでに同じ分類
+    if (skipped.has(keepKey(row.id, best.group.source.path))) return; // 「そのままでいい」にした
     best.group.items.push({ ...row, match: best.match });
   });
 
@@ -122,14 +136,14 @@ const TIMEOUT_MS = 8000; // 読み込みが遅いときは、知らせずに進�
 /**
  * 直した商品について、自分の過去のレシートを読み、同じ・似た商品を探す（読めないときは、空）
  * @param {{ printName, path }[]} sources
- * @param {object} [options] findSameItemFixes の options
+ * @param {object} [options] findSameItemFixes の options と userId（「そのままでいい」を読む）
  */
-export const prepareSameItemFix = async (sources, options = {}) => {
+export const prepareSameItemFix = async (sources, { userId, ...options } = {}) => {
   if (!(sources || []).some((s) => isFixTarget(s.path))) return [];
   const result = await Promise.race([
     fetchMyItemsForFix(),
     new Promise((resolve) => setTimeout(() => resolve({ success: false }), TIMEOUT_MS)),
   ]);
   if (!result.success) return [];
-  return findSameItemFixes(sources, result.data, options);
+  return findSameItemFixes(sources, result.data, { ...options, skipKeys: loadSkipIds(userId) });
 };
