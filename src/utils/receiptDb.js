@@ -74,7 +74,7 @@ export const fetchMyItemNames = async () => {
 /**
  * 自分のレシートの、すべての明細（分類が未選択・その他のものも含む）。印字名・分類・レシートの店と購入日。
  *  読み込んだら覚え、保存・編集・削除・分類の変更のときに捨てる（forgetMyItemNames）
- * @returns {Promise<{ success: boolean, data?: { id, receiptId, itemName, path, purchaseDate, storeName, byUser }[], error?: string }>}
+ * @returns {Promise<{ success: boolean, data?: { id, receiptId, itemName, path, purchaseDate, storeName, price, isDiscount, volume, byUser }[], error?: string }>}
  */
 export const fetchMyItemsForFix = async () => {
   try {
@@ -88,7 +88,7 @@ export const fetchMyItemsForFix = async () => {
       for (let from = 0; from < ITEM_NAMES_MAX; from += ITEM_NAMES_PAGE) {
         const { data, error } = await supabase
           .from('receipt_items')
-          .select('id, receipt_id, item_name, main_category, category, sub_category, product_name, category_by_user, receipts!inner ( purchase_date, store_name, user_id )')
+          .select('id, receipt_id, item_name, main_category, category, sub_category, product_name, category_by_user, price, is_discount, volume, receipts!inner ( purchase_date, store_name, user_id )')
           .eq('receipts.user_id', userId)
           .order('id', { ascending: false })
           .range(from, from + ITEM_NAMES_PAGE - 1);
@@ -112,6 +112,9 @@ export const fetchMyItemsForFix = async () => {
             },
             purchaseDate: row.receipts?.purchase_date || '',
             storeName: row.receipts?.store_name || '',
+            price: Number(row.price) || 0,
+            isDiscount: Boolean(row.is_discount),
+            volume: row.volume || '',
             byUser: Boolean(row.category_by_user), // 自分で選んだ分類（辞書で自動では直さない。utils/dictionaryFix.js）
           })),
       };

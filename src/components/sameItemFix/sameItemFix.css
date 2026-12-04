@@ -109,6 +109,7 @@
 }
 
 .same-fix-row-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -126,6 +127,32 @@
 .same-fix-row-now {
   font-size: 12px;
   color: var(--text-sub);
+}
+
+.same-fix-row-price {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.same-fix-row-amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.same-fix-row-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.same-fix-row-sub.is-discount {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .same-fix-badge {
