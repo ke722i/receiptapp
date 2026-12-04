@@ -31,12 +31,9 @@ export default function AdminCorrections({ onBack }) {
   const [message, setMessage] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
 
-  // 読み直し（タブを変えたとき・承認などのあと）。読み込み中の表示は、押したときに出す
+  // 承認などのあとの読み直し。一覧は出したまま入れ替える（「読み込み中」にすると、スクロールが一番上に戻る）
   const [reloadKey, setReloadKey] = useState(0);
-  const reload = () => {
-    setStatus('loading');
-    setReloadKey((k) => k + 1);
-  };
+  const reload = () => setReloadKey((k) => k + 1);
   useEffect(() => {
     let cancelled = false;
     (tab === 'rules' ? fetchPrintNameRules() : fetchCategoryCorrections(tab)).then((result) => {
@@ -54,6 +51,13 @@ export default function AdminCorrections({ onBack }) {
       cancelled = true;
     };
   }, [tab, reloadKey]);
+
+  // 結果のお知らせは、画面の下に重ねて出し、成功は数秒で消す
+  useEffect(() => {
+    if (message?.type !== 'success') return undefined;
+    const timer = setTimeout(() => setMessage(null), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   const decide = async (row, action) => {
     setBusyKey(rowKey(row));
@@ -125,12 +129,6 @@ export default function AdminCorrections({ onBack }) {
             </button>
           ))}
         </div>
-
-        {message && (
-          <p className={message.type === 'success' ? 'proposal-success' : 'proposal-error proposal-error-box'} role="status">
-            {message.text}
-          </p>
-        )}
 
         {status === 'loading' && <p className="proposal-message">読み込み中...</p>}
         {status === 'error' && <p className="proposal-error">{error}</p>}
@@ -207,6 +205,16 @@ export default function AdminCorrections({ onBack }) {
           </ul>
         )}
       </main>
+
+      {message && (
+        <p
+          className={`correction-toast ${message.type === 'success' ? 'proposal-success' : 'proposal-error proposal-error-box'}`}
+          role="status"
+          onClick={() => setMessage(null)}
+        >
+          {message.text}
+        </p>
+      )}
     </div>
   );
 }
