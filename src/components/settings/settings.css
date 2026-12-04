@@ -165,10 +165,6 @@
   margin: 0 0 4px;
 }
 
-.settings-note .settings-error {
-  color: var(--danger-dark);
-}
-
 /* 利用規約・プライバシーポリシーのリンク */
 .settings-links {
   display: flex;
@@ -262,11 +258,6 @@
 .avatar-choice:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.avatar-error {
-  margin: 0;
-  font-size: 12px;
 }
 
 /* 管理者のアカウントの印 */
