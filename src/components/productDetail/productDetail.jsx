@@ -11,6 +11,7 @@ import { unitPriceText } from '../../utils/volume';
 import { cheapestByItemName, normalizeForSearch, matchesItemSearch } from '../../utils/itemNameGroup';
 import { SkeletonList } from '../common/common';
 import Icon from '../icon/icon';
+import { BEST_PERIODS, loadBestPeriod, saveBestPeriod, withinPeriod } from '../../utils/bestPeriod';
 
 const OTHER_PREVIEW = 1; // 「他の商品の最安値」を最初に見せる件数（残りは「すべて表示」）
 
@@ -38,6 +39,11 @@ export default function ProductDetail({
   const [errorMessage, setErrorMessage] = useState('');
   const [searchText, setSearchText] = useState(returned?.searchText ?? (initialSearchText || '')); // 印字名の検索（ホームで印字名から開いたときは、その文字）
   const [showAllOthers, setShowAllOthers] = useState(returned?.showAllOthers ?? false); // 「他の商品の最安値」をすべて表示中か
+  const [periodDays, setPeriodDays] = useState(loadBestPeriod); // 最安値を出す期間（日数。0 は全期間）
+  const changePeriod = (days) => {
+    setPeriodDays(days);
+    saveBestPeriod(days);
+  };
 
   // 戻ってきたときは、読み込みが終わって、行が並んだあとに、押したときの位置へ戻す（1 回だけ）
   useEffect(() => {
@@ -102,7 +108,7 @@ export default function ProductDetail({
   });
 
   // 同じカテゴリの商品でも、印字名が別の商品（例: ちいかわグミ／他メーカーのグミ）は、別々に最安値を出す
-  const cheapestList = cheapestByItemName(matchedHistory);
+  const cheapestList = cheapestByItemName(withinPeriod(matchedHistory, periodDays));
   const topItem = cheapestList[0]; // いちばん安い商品は、大きいカードで
   const otherItems = cheapestList.slice(1); // 2 番目以降は、コンパクトな行（赤枠）で
   const visibleOthers = showAllOthers ? otherItems : otherItems.slice(0, OTHER_PREVIEW);
@@ -111,9 +117,12 @@ export default function ProductDetail({
   //  検索中は、一致したものを全部出す（「すべて見る」の画面は、検索で絞り込まないため）
   const previewHistory = isSearching ? sortedHistory : sortedHistory.slice(0, 4);
 
-  // いちばん安かった購入（全部の履歴から。商品名のすぐ下に、大きく出す）と、いちばん高かった値段
-  const best = historyData.reduce((min, item) => (min === null || item.price < min.price ? item : min), null);
-  const highest = historyData.reduce((max, item) => Math.max(max, Number(item.price) || 0), 0);
+  // いちばん安かった購入（選んだ期間の履歴から。商品名のすぐ下に、大きく出す）と、いちばん高かった値段
+  const cheapestOf = (items) => items.reduce((min, item) => (min === null || item.price < min.price ? item : min), null);
+  const periodHistory = withinPeriod(historyData, periodDays);
+  const best = cheapestOf(periodHistory);
+  const highest = periodHistory.reduce((max, item) => Math.max(max, Number(item.price) || 0), 0);
+  const allTimeBest = best ? null : cheapestOf(historyData); // 期間に購入が無いときに、全期間の最安値を添える
 
   return (
     <div className="product-detail-container">
@@ -160,6 +169,37 @@ export default function ProductDetail({
               </div>
             </div>
           </div>
+
+          {/* 最安値を出す期間 */}
+          {!loading && historyData.length > 0 && (
+            <div className="best-periods" role="group" aria-label="最安値を出す期間">
+              {BEST_PERIODS.map((p) => (
+                <button
+                  key={p.days}
+                  type="button"
+                  className={`best-period ${periodDays === p.days ? 'is-active' : ''}`}
+                  aria-pressed={periodDays === p.days}
+                  onClick={() => changePeriod(p.days)}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!loading && allTimeBest && (
+            <button
+              type="button"
+              className="best-period-empty"
+              onClick={openReceipt ? () => openReceipt(allTimeBest.receiptId) : undefined}
+              disabled={!openReceipt}
+            >
+              <strong>この期間の購入はありません</strong>
+              <span>
+                全期間の最安値: {Number(allTimeBest.price).toLocaleString()}円（{allTimeBest.date} {allTimeBest.shop}）
+              </span>
+            </button>
+          )}
 
           {/* いちばん安かった値段とお店（押すと、そのレシートが開く） */}
           {!loading && best && (
@@ -223,7 +263,11 @@ export default function ProductDetail({
           <div className="detail-message">「{searchText.trim()}」に一致する購入履歴はありません</div>
         )}
 
-        {/* 3. 最安値の購入。いちばん安い商品は大きいカード、印字名が別の商品（2 番目以降）はコンパクトな行 */}
+        {!loading && isSearching && best && matchedHistory.length > 0 && !topItem && (
+          <div className="detail-message">一致する購入は、選んだ期間にはありません（購入履歴は、下に出ます）</div>
+        )}
+
+        {/* 3. 最安値の購入（選んだ期間の中から）。いちばん安い商品は大きいカード、印字名が別の商品（2 番目以降）はコンパクトな行 */}
         {!loading && topItem && (
           <section className="detail-section">
             <h3 className="section-title">最安値の購入</h3>
