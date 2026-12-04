@@ -223,6 +223,12 @@ def main():
 
     entries, conflicts = {}, []
     for key, e in sorted(by_key.items()):
+        # 食い違いが「詳しさの違い」だけ（小分類までと、その中の商品まで）なら、詳しいほうを使う
+        parsed = [json.loads(k) for k in e['paths']]
+        if len(parsed) > 1:
+            best = max(parsed, key=lambda p: sum(1 for v in p.values() if v))
+            if all(all(not v or v == best.get(f) for f, v in p.items()) for p in parsed):
+                e['paths'] = {json.dumps(best, ensure_ascii=False, sort_keys=True): sum(e['paths'].values())}
         if len(e['paths']) > 1:
             conflicts.append(e)
             continue
