@@ -5,6 +5,7 @@ import { formatPath } from '../../utils/categoryUtils';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
 import { showUndoToast } from '../../utils/undoToast';
 import { countAllItems } from '../../utils/sameItemFix';
+import { unitPriceText } from '../../utils/volume';
 
 /**
  * 同じ商品の分類をそろえる（utils/sameItemFix.js の結果を見せて、選んだものだけ直す）
@@ -116,6 +117,14 @@ export default function SameItemFix({
                           今: {item.path.product || item.path.category || '未選択'}
                           {item.path.main && `（${formatPath(item.path)}）`}
                         </span>
+                      </span>
+                      {/* 値段（別の商品かどうかを、見分ける手がかり） */}
+                      <span className="same-fix-row-price">
+                        <span className="same-fix-row-amount">{Number(item.price || 0).toLocaleString()}円</span>
+                        {unitPriceText(item.price, item.volume) && (
+                          <span className="same-fix-row-sub">{unitPriceText(item.price, item.volume)}</span>
+                        )}
+                        {item.isDiscount && <span className="same-fix-row-sub is-discount">値引きあり</span>}
                       </span>
                     </label>
                   </li>
