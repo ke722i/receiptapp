@@ -93,6 +93,7 @@
 /* ワークスペース */
 .crop-main {
   flex: 1;
+  min-height: 0; /* 画面が低いときは、ここが縮む（下の操作バーが、画面の外へ押し出されないように） */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -104,7 +105,8 @@
   position: relative;
   width: 100%;
   max-width: 400px;
-  height: 65vh;
+  align-self: stretch; /* 高さは、残りの場所いっぱい */
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,7 +123,8 @@
 
 .crop-target-image {
   max-width: 100%;
-  max-height: calc(65vh - 60px);
+  /* 画面の高さ − 帯・注意書き・操作バー・余白。vh は Safari のバーを含む高さなので使わない */
+  max-height: calc(var(--app-h, 100dvh) - 260px);
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
@@ -251,6 +254,7 @@
   border-top: 1px solid #2c2c2e;
   position: relative; /* 暗転マスク(box-shadow)より前面に出す */
   z-index: 20;
+  flex-shrink: 0;
 }
 
 .crop-cancel-button {
@@ -336,11 +340,6 @@
   color: #ff8a80;
   font-size: 12px;
   text-align: center;
-}
-
-/* 撮影の進み具合の帯（ScanSteps）の分だけ、作業の枠を低くする（下のボタンが隠れないように） */
-.crop-workspace {
-  height: calc(65vh - 60px);
 }
 
 /* 進み具合の帯は、暗転マスク（トリミング枠の影）より前に出して、明るいまま見せる */

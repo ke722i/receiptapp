@@ -65,18 +65,16 @@ export default function Settings({
 
   // ユーザーアイコン（用意された画像から選ぶ）。選んだ画像の id を、アカウントの情報（user_metadata.avatar）に保存する
   const [avatarSaving, setAvatarSaving] = useState(false);
-  const [avatarError, setAvatarError] = useState('');
   const handleSelectAvatar = async (id) => {
     if (avatarSaving || id === avatarId) return;
     const previous = avatarId;
-    setAvatarError('');
     setAvatarSaving(true);
     if (onAvatarChange) onAvatarChange(id); // すぐ表示を変える
     const { error } = await supabase.auth.updateUser({ data: { avatar: id || null } });
     setAvatarSaving(false);
     if (error) {
       if (onAvatarChange) onAvatarChange(previous); // 保存できなければ元に戻す
-      setAvatarError('アイコンを保存できませんでした。通信を確認して、もう一度お試しください。');
+      showErrorBanner('アイコンを保存できませんでした。通信を確認して、もう一度お試しください。');
     }
   };
 
@@ -201,7 +199,6 @@ export default function Settings({
                   </button>
                 ))}
               </div>
-              {avatarError && <p className="settings-error avatar-error">{avatarError}</p>}
             </div>
           </div>
         </section>
