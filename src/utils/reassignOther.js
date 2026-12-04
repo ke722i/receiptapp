@@ -156,6 +156,11 @@ export const loadSkipIds = (userId) => {
   return Array.isArray(list) ? list : [];
 };
 export const addSkipIds = (userId, ids) => writeJson(key('skip', userId), [...new Set([...loadSkipIds(userId), ...ids])].slice(-2000), userId, 'reassign_skip');
+/** 「元に戻す」: 覚えたものを消す */
+export const removeSkipIds = (userId, ids) => {
+  const remove = new Set(ids.map(String));
+  writeJson(key('skip', userId), loadSkipIds(userId).filter((id) => !remove.has(String(id))), userId, 'reassign_skip');
+};
 
 /**
  * 自動で移した記録（通知に出す。新しい順。20 回分まで）

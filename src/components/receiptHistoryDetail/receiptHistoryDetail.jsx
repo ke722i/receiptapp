@@ -17,7 +17,7 @@ import ConfirmDialog from '../confirmDialog/confirmDialog';
 import StoreNameFields from '../storeNameFields/storeNameFields';
 import { useKnownStores } from '../storeNameFields/useKnownStores';
 import SameItemFix from '../sameItemFix/sameItemFix';
-import { prepareSameItemFix, countSameItems } from '../../utils/sameItemFix';
+import { prepareSameItemFix, keepSameItems, countSameItems } from '../../utils/sameItemFix';
 import { onRowToggle } from '../../utils/rowToggle';
 
 // DB の明細（や古い形式の明細）を、編集画面と同じ形（camelCase）にそろえる
@@ -63,7 +63,7 @@ const isItemChanged = (a, b) =>
   Boolean(a.categoryByUser) !== Boolean(b.categoryByUser) ||
   (normalizeVolume(a.volume) || '') !== (normalizeVolume(b.volume) || '');
 
-export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpdate }) {
+export default function ReceiptHistoryDetail({ userId, receipt, onBack, onDelete, onUpdate }) {
   const [errorMessage, setErrorMessage] = useState('');
   const [needsOnly, setNeedsOnly] = useState(false); // 未選択・その他の商品だけを出す
 
@@ -110,13 +110,13 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
       printName,
       path: { main, category: category || '未選択', sub: sub || null, product: product || null },
     }));
-    prepareSameItemFix(sources, { excludeReceiptId: receiptId }).then((groups) => {
+    prepareSameItemFix(sources, { excludeReceiptId: receiptId, userId }).then((groups) => {
       if (!cancelled) setEntryGroups(groups);
     });
     return () => {
       cancelled = true;
     };
-  }, [fixSourcesKey, fixVersion]);
+  }, [fixSourcesKey, fixVersion, userId]);
 
   if (!receipt) return null;
 
@@ -300,7 +300,7 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
         path: { main: item.mainCategory || '', category: item.category || '未選択', sub: item.subCategory || null, product: item.productName || null },
       }));
     if (fixSources.length > 0) {
-      prepareSameItemFix(fixSources, { excludeReceiptId: current.id }).then((groups) => {
+      prepareSameItemFix(fixSources, { excludeReceiptId: current.id, userId }).then((groups) => {
         if (groups.length > 0) setFixGroups(groups);
       });
     }
@@ -598,6 +598,14 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
         <SameItemFix
           groups={fixGroups}
           title="ほかのレシートの同じ商品も直しますか？"
+          onKeepAll={(groups) => {
+            const undo = keepSameItems(userId, groups);
+            setFixVersion((v) => v + 1);
+            return () => {
+              undo();
+              setFixVersion((v) => v + 1);
+            };
+          }}
           onClose={() => setFixGroups(null)}
           onFixed={() => setFixVersion((v) => v + 1)}
         />
