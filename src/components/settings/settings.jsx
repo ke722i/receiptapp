@@ -16,7 +16,6 @@ import { showErrorBanner } from '../../utils/errorBanner';
 export default function Settings({
   avatarId = '',
   onAvatarChange,
-  onBack,
   onLogout,
   onOpenMyStores,
   onOpenAdminHome,
@@ -142,14 +141,7 @@ export default function Settings({
     <div className="settings-container">
       {/* ヘッダー */}
       <header className="settings-header">
-        <button
-          type="button"
-          className="back-button"
-          onClick={onBack}
-          aria-label="戻る"
-        >
-          ‹
-        </button>
+        <div className="header-right-spacer"></div>
         <h1 className="header-title">設定</h1>
         <div className="header-right-spacer"></div>
       </header>

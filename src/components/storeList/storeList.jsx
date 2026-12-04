@@ -49,7 +49,7 @@ const compareStores = (sortKey) => {
  * @param {(name: string|null) => void} onOpenChainChange
  * @param {(storeName: string) => void} onSelectStore 店舗を選んだとき（店舗詳細へ）
  */
-export default function StoreList({ onBack, onSelectStore, openChain = null, onOpenChainChange, onOpenMyStores, onOpenCamera }) {
+export default function StoreList({ onSelectStore, openChain = null, onOpenChainChange, onOpenMyStores, onOpenCamera }) {
   const { receipts, loading, errorMessage } = useReceiptHistory(); // 覚えた一覧を使う（画像は読まない。utils/receiptCache.js）
   const [localOpen, setLocalOpen] = useState(null); // 親が開いたチェーンを持たないときの控え
   const [returned] = useState(() => peekScreenState(STATE_KEY)); // 店舗詳細から戻ってきたか
@@ -124,9 +124,7 @@ export default function StoreList({ onBack, onSelectStore, openChain = null, onO
     <div className="store-list-container">
       {/* 1. ヘッダー */}
       <header className="store-list-header">
-        <button type="button" className="back-button" onClick={onBack} aria-label="戻る">
-          ‹
-        </button>
+        <div className="header-right-spacer"></div>
         <h1 className="header-title">店舗</h1>
         <div className="header-right-spacer"></div>
       </header>

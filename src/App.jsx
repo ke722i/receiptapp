@@ -459,7 +459,6 @@ function App() {
         <Settings
           avatarId={avatarId}
           onAvatarChange={changeAvatar}
-          onBack={() => setCurrentScreen('home')}
           onLogout={handleLogout}
           onOpenMyStores={() => {
             setMyStoresBackScreen('settings');
@@ -627,7 +626,6 @@ function App() {
       {/* レシート写真一覧＆詳細 */}
       {currentScreen === 'receiptHistoryList' && (
         <ReceiptHistoryList
-          onBack={() => setCurrentScreen('home')}
           onOpenCamera={() => setCurrentScreen('receiptScanner')}
           onSelectReceiptDetail={(receipt) => {
             setSelectedReceipt(receipt);
@@ -639,7 +637,6 @@ function App() {
       {/* 店舗別（同じチェーンをまとめて表示） */}
       {currentScreen === 'storeList' && (
         <StoreList
-          onBack={() => setCurrentScreen('home')}
           onOpenCamera={() => setCurrentScreen('receiptScanner')}
           onOpenMyStores={() => {
             setMyStoresBackScreen('storeList');
