@@ -253,7 +253,7 @@
 
 /* 値引きありだけが目に入るように、なしは控えめにする */
 .discount-yes {
-  color: var(--primary);
+  color: var(--danger);
   font-weight: bold;
 }
 
