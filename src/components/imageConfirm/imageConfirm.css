@@ -51,6 +51,7 @@
 /* メインコンテンツエリア */
 .image-confirm-main {
   flex: 1;
+  min-height: 0; /* 画面が低いときは、ここが縮む（下の操作バーが、画面の外へ押し出されないように） */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +65,8 @@
   position: relative;
   width: 100%;
   max-width: 400px;
-  height: 70vh;
+  align-self: stretch; /* 高さは、残りの場所いっぱい（vh は Safari のバーを含む高さなので使わない） */
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,6 +77,8 @@
 }
 
 .preview-image {
+  position: absolute; /* 写真の大きさで、枠が広がらないように */
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain; /* 画像全体を表示 */
@@ -123,6 +127,7 @@
   border-top: 1px solid #2c2c2e;
   position: relative;
   z-index: 20;
+  flex-shrink: 0;
 }
 
 /* キャンセルボタン（トリミング画面の .crop-cancel-button と同じ見た目） */
