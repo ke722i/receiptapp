@@ -18,6 +18,7 @@ import { needsCheckReason, markCategoryByUser } from '../../utils/needsCheck';
 import { showUndoToast, closeToast } from '../../utils/undoToast';
 import ScanSteps from '../scanSteps/scanSteps';
 import { recordCategoryCorrections, pathOf } from '../../utils/categoryCorrectionDb';
+import { onRowToggle } from '../../utils/rowToggle';
 import Icon from '../icon/icon';
 
 export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveComplete }) {
@@ -529,7 +530,10 @@ export default function ReceiptConfirm({ imageSrc, parsedData, onBack, onSaveCom
                   const pastOpen = past && openPastId === item.id;
                   return (
                   <Fragment key={item.id}>
-                  <tr className={reason ? 'needs-check' : ''}>
+                  <tr
+                    className={`is-selectable ${reason ? 'needs-check' : ''}`}
+                    onClick={onRowToggle(() => handleToggleCheck(item.id))}
+                  >
                     <td style={{ textAlign: 'center' }}>
                       <input
                         type="checkbox"

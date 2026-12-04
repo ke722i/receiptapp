@@ -18,6 +18,7 @@ import StoreNameFields from '../storeNameFields/storeNameFields';
 import { useKnownStores } from '../storeNameFields/useKnownStores';
 import SameItemFix from '../sameItemFix/sameItemFix';
 import { prepareSameItemFix, countSameItems } from '../../utils/sameItemFix';
+import { onRowToggle } from '../../utils/rowToggle';
 
 // DB の明細（や古い形式の明細）を、編集画面と同じ形（camelCase）にそろえる
 const toViewItem = (item) => ({
@@ -520,7 +521,11 @@ export default function ReceiptHistoryDetail({ receipt, onBack, onDelete, onUpda
                   const reason = needsCheckReason(item);
                   if (needsOnly && needsCount > 0 && !reason) return null;
                   return (
-                  <tr key={item.id ?? index} className={reason ? 'needs-check' : ''}>
+                  <tr
+                    key={item.id ?? index}
+                    className={`${isEditing && item.id !== null ? 'is-selectable' : ''} ${reason ? 'needs-check' : ''}`}
+                    onClick={isEditing && item.id !== null ? onRowToggle(() => handleToggleCheck(item.id)) : undefined}
+                  >
                     {isEditing && (
                       <td style={{ textAlign: 'center' }}>
                         <input

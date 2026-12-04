@@ -651,3 +651,8 @@ body,
   max-width: 100%;
   overflow-x: clip;
 }
+
+/* 行のどこを押しても、チェックが切り替わる表（utils/rowToggle.js） */
+.receipt-table tr.is-selectable {
+  cursor: pointer;
+}
