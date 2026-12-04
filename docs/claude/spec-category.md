@@ -45,6 +45,7 @@
 - 印字名の辞書（`tools/build_print_dictionary.py`）: `dictionary_candidates.xlsx` の「候補」「候補なし」の両方を読む。行のどこか（A〜G 列）のセルが赤（FF0000）か青（0070C0）に塗られた行は、飛ばす（保留。12/02〜）。反映した行を Excel から消すときは、先に `dictionary_adopted.tsv` に写す。11/30 に「候補」の白・黄色 149 件を TSV に移した。12/02 に「候補なし」も読むようにして、辞書は 719 印字名になった。
 - 要確認（`src/utils/needsCheck.js`）= 未選択・商品名なし・AI が付けたままの「その他」。自分で選んだ「その他」は出さない（12/02〜）。印は `receipt_items.category_by_user`（migration `20261202000000_category_by_user.sql`、既定 false）。true にするのは: 確認画面・レシート詳細の編集で分類を変えた行、手で足した行、「前の分類にする」、同じ商品の分類をそろえる（`applyItemCategories(changes, { byUser: true })`）。自動の移動・元に戻すでは変えない。
 - 同じ商品をそろえる画面（`SameItemFix`）の「そのままでいい（もう聞かない）」（12/04）: 一覧の全部を覚えて、もう出さない（数秒「元に戻す」）。保存先は `reassign_skip`（同じ商品は `fix:明細id>直し先` の形なので、別の分類を直し先にすれば、また出る。「新しいカテゴリに移しますか？」は明細の id）。「あとで」は覚えない。
+- 直し先が「その他」でも候補を出す（12/04、`utils/sameItemFix.js`）: 印字名が完全一致（NFKC と空白だけ無視。似ている・容量違いは出さない）。今、表の商品まで分類してある明細はチェックなし。レシート詳細の上の入口は、自分で選んだ（`category_by_user`）「その他」だけを直し先にする。「新しいカテゴリに移しますか？」は変えない。
 - 辞書の引き方・自動化（12/02〜）: 辞書まわりは `supabase/functions/parse-receipt/printNameMatch.js`（プロンプトを含まないので、ブラウザからも import する。catalog.js は再 export）。
   - A: 印字名がぴったり無ければ、前の記号・番号（※・内*・240101※・◆・1点限り・先頭 1 文字の英字など。`printKey`）を外して引く。違う分類に分かれるキーは使わない。
   - D: `src/utils/dictionaryFix.js` の `runDictionaryFix`。ホームを開いたとき（App.jsx。「その他」の自動移動のあと）、辞書（ファイル＋ `list_print_name_rules`）の印（`dictionaryFingerprint`）が端末の印（localStorage `receipt_app_dictfix_fp_<uid>`）と違えば、自分の未選択・商品名なしの明細（`category_by_user` が false、「その他」でない）を直す。トーストの「元に戻す」は、印 `category_by_user = true` を付けて戻す（次から自動で直さない）。
