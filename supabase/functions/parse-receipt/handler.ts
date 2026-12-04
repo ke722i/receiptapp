@@ -6,6 +6,10 @@ const DEFAULT_GEMINI_MODEL = 'gemini-3.6-flash';
 // Gemini が混み合っている（503 など）ときに、代わりに使うモデル（カンマ区切りで複数可）。
 // シークレット GEMINI_FALLBACK_MODELS で変えられる。空文字を設定すると、切り替えない
 const DEFAULT_FALLBACK_MODELS = 'gemini-3.8-flash';
+// 考える量（thinking）。考えた分も出力の料金になるので、少なめにする（費用の約半分だった）。
+// シークレット GEMINI_THINKING_LEVEL で変えられる（minimal / low / medium / high）。空文字を設定すると、指定しない（モデルの標準）
+const DEFAULT_THINKING_LEVEL = 'low';
+const thinkingLevel = () => (Deno.env.get('GEMINI_THINKING_LEVEL') ?? DEFAULT_THINKING_LEVEL).trim().toLowerCase();
 const geminiUrl = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -109,7 +113,14 @@ const loadRules = async (authorization: string, apikey: string) => {
   }
 };
 
-const callGemini = async (apiKey: string, base64Image: string, model: string, timeoutMs: number) => {
+// deno-lint-ignore no-explicit-any
+const callGemini = async (
+  apiKey: string,
+  base64Image: string,
+  model: string,
+  timeoutMs: number,
+  level: string = thinkingLevel(),
+): Promise<any> => {
   let res: Response;
   try {
     res = await fetch(geminiUrl(model), {
@@ -129,6 +140,7 @@ const callGemini = async (apiKey: string, base64Image: string, model: string, ti
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
+          ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}),
         },
       }),
     });
@@ -147,6 +159,11 @@ const callGemini = async (apiKey: string, base64Image: string, model: string, ti
       detail = String(JSON.parse(raw)?.error?.message ?? raw);
     } catch { /* JSON でない応答は、そのまま使う */ }
     detail = detail.split(apiKey).join('***').replace(/\s+/g, ' ').trim().slice(0, 300);
+    // このモデルが、考える量の指定を受け付けないときは、指定なしで、もう一度（解析は止めない）
+    if (res.status === 400 && level && /thinking/i.test(detail)) {
+      console.error(`thinking level "${level}" was rejected (${model}) ${detail}`);
+      return callGemini(apiKey, base64Image, model, timeoutMs, '');
+    }
     throw new GeminiError(`Gemini API error: ${res.status} ${detail || '(説明なし)'}`, RETRYABLE_STATUS.has(res.status));
   }
 
@@ -156,7 +173,7 @@ const callGemini = async (apiKey: string, base64Image: string, model: string, ti
   const usage = data?.usageMetadata;
   if (usage) {
     console.log(
-      `receipt parse usage (${model}) prompt=${usage.promptTokenCount ?? '-'} output=${usage.candidatesTokenCount ?? '-'} thoughts=${usage.thoughtsTokenCount ?? '-'} total=${usage.totalTokenCount ?? '-'} imageBase64Chars=${base64Image.length}`
+      `receipt parse usage (${model}) level=${level || 'default'} prompt=${usage.promptTokenCount ?? '-'} output=${usage.candidatesTokenCount ?? '-'} thoughts=${usage.thoughtsTokenCount ?? '-'} total=${usage.totalTokenCount ?? '-'} imageBase64Chars=${base64Image.length}`
     );
   }
   // 考えるタイプのモデルは、要素が複数に分かれることがある。考えた過程（thought）を除いて text をつなぐ
