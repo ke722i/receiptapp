@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './sameItemFix.css';
 import { applyItemCategories } from '../../utils/receiptDb';
-import { formatPath } from '../../utils/categoryUtils';
+import { formatPath, pathTitle } from '../../utils/categoryUtils';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
 import { showUndoToast } from '../../utils/undoToast';
 import { countAllItems } from '../../utils/sameItemFix';
@@ -9,7 +9,7 @@ import { unitPriceText } from '../../utils/volume';
 
 /**
  * 同じ商品の分類をそろえる（utils/sameItemFix.js の結果を見せて、選んだものだけ直す）
- *  ・「同じ」商品は、最初からチェックが付いている。「似ている」商品は、付いていない（別の商品のこともあるので、ユーザーが選ぶ）
+ *  ・「同じ」商品は、最初からチェックが付いている（直し先が「その他」で、今は商品名まで分類してあるものは除く）。「似ている」商品は、付いていない（別の商品のこともあるので、ユーザーが選ぶ）
  *  ・直したら、数秒「元に戻す」を出す（押すと、直す前の分類に戻す）
  * @param {{ source, items }[]} groups findSameItemFixes の結果
  * @param {() => void} onClose 閉じたとき（直した・あとで、どちらも）
@@ -33,7 +33,7 @@ export default function SameItemFix({
   onKeepAll,
 }) {
   const [checked, setChecked] = useState(
-    () => new Set(groups.flatMap((g) => g.items.filter((i) => i.match === 'same').map((i) => i.id)))
+    () => new Set(groups.flatMap((g) => g.items.filter((i) => i.match === 'same' && !i.unchecked).map((i) => i.id)))
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -109,7 +109,7 @@ export default function SameItemFix({
             <section key={`${g.source.printName}>${formatPath(g.source.path, { withProduct: true })}`} className="same-fix-group">
               <div className="same-fix-target">
                 <span className="same-fix-target-label">直す先</span>
-                <span className="same-fix-target-name">{g.source.path.product}</span>
+                <span className="same-fix-target-name">{pathTitle(g.source.path)}</span>
                 <span className="same-fix-target-path">{formatPath(g.source.path)}</span>
                 {showSource && <span className="same-fix-target-from">「{g.source.printName}」で選んだ分類</span>}
               </div>

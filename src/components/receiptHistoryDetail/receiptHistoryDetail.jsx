@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import './receiptHistoryDetail.css';
 import { deleteReceiptFromDatabase, updateReceiptInDatabase } from '../../utils/receiptDb';
-import { OTHER } from '../../utils/categoryUtils';
+import { OTHER, isOtherPath } from '../../utils/categoryUtils';
 import { formatPurchaseDate, normalizePurchaseDate } from '../../utils/purchaseDate';
 import { normalizeVolume } from '../../utils/volume';
 import ReceiptImagePreview from '../receiptImagePreview/receiptImagePreview';
@@ -99,6 +99,7 @@ export default function ReceiptHistoryDetail({ userId, receipt, onBack, onDelete
         fixReceipt.id,
         (fixReceipt.receipt_items || fixReceipt.items || []).map((i) => [
           i.item_name || i.printName || '', i.main_category || '', i.category || '', i.sub_category || '', i.product_name || '',
+          Boolean(i.category_by_user),
         ]),
       ])
     : '';
@@ -106,10 +107,13 @@ export default function ReceiptHistoryDetail({ userId, receipt, onBack, onDelete
     if (!fixSourcesKey) return undefined;
     let cancelled = false;
     const [receiptId, rows] = JSON.parse(fixSourcesKey);
-    const sources = rows.map(([printName, main, category, sub, product]) => ({
-      printName,
-      path: { main, category: category || '未選択', sub: sub || null, product: product || null },
-    }));
+    const sources = rows
+      .map(([printName, main, category, sub, product, byUser]) => ({
+        printName,
+        path: { main, category: category || '未選択', sub: sub || null, product: product || null },
+        byUser,
+      }))
+      .filter((s) => s.byUser || !isOtherPath(s.path)); // 「その他」は、自分で選んだものだけを直し先にする
     prepareSameItemFix(sources, { excludeReceiptId: receiptId, userId }).then((groups) => {
       if (!cancelled) setEntryGroups(groups);
     });

@@ -2,6 +2,8 @@
 //  ・「同じ」: 印字名をそろえて（normalizeItemName。全角半角・空白・記号・カッコ・税・容量・カナの違いを除く）完全に同じ。最初からチェックを付ける
 //  ・「似ている」: そろえた印字名の、片方がもう片方を含む（短いほうが 3 文字以上）か、2 文字ずつの重なりが大きい（0.6 以上）。
 //    店ごとの書き方の違い（例: 「天然水」と「サントリー天然水」）を拾う。別の商品のこともあるので、チェックは付けない（ユーザーが選ぶ）
+//  ・直し先が「その他」のとき（見切り品など、印字名だけでは何か分からないもの）: 印字名が完全に一致（全角半角・空白の違いだけは同じとみなす）するものだけ。
+//    似ている・容量違いは出さない。今、商品名まで分類してある明細は、チェックを付けない（別の物のこともあるので）。直し先にするのは、自分で選んだ「その他」だけ
 //  ・自分のレシートだけ。書き換えるのは、ユーザーが「直す」を押したときだけ
 //  ・「そのままでいい」を押したもの（明細 × 直し先の分類）は、もう出さない。別の分類を直し先にしたときは、また出る
 import { normalizeItemName } from './itemNameGroup';
@@ -57,8 +59,14 @@ export const keepSameItems = (userId, groups) => {
   return () => removeSkipIds(userId, keys);
 };
 
-/** 直す先に使える分類（商品名まで決まっていて、「その他」でなく、今の表にある） */
+/** 表の商品（商品名まで決まっていて、「その他」でなく、今の表にある） */
 export const isFixTarget = (path) => !!path && !!path.product && !isOtherPath(path) && isValidProductPath(path);
+
+/** 完全一致を見るための形（全角半角と空白の違いだけを除く） */
+const exactName = (text) => String(text || '').normalize('NFKC').replace(/\s+/g, '');
+
+/** 直し先に使える分類（表の商品か、「その他」） */
+const isSourcePath = (path) => isFixTarget(path) || isOtherPath(path);
 
 /**
  * 直した商品（sources）と、同じ・似た過去の明細を探す
@@ -72,12 +80,13 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
   const groups = [];
   const seenGroup = new Map(); // 印字名（そろえた形）+ 分類 → group
   (sources || []).forEach((src) => {
-    if (!isFixTarget(src.path)) return;
-    const key = normalizeItemName(src.printName);
+    if (!isSourcePath(src.path)) return;
+    const other = isOtherPath(src.path);
+    const key = other ? exactName(src.printName) : normalizeItemName(src.printName);
     if (!key) return;
     const id = `${key}\u0000${productKey(src.path)}`;
     if (seenGroup.has(id)) return;
-    const group = { source: { printName: src.printName, path: src.path }, key, items: [] };
+    const group = { source: { printName: src.printName, path: src.path }, key, other, items: [] };
     seenGroup.set(id, group);
     groups.push(group);
   });
@@ -93,14 +102,17 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
     // いちばん近い直し先（同じ → 似ている。同じ近さなら、先に直したもの）
     let best = null;
     groups.forEach((group) => {
-      const match = nameMatch(group.key, rowKey);
+      // 「その他」は、印字名が完全に一致するものだけ
+      const match = group.other ? (exactName(row.itemName) === group.key ? 'same' : null) : nameMatch(group.key, rowKey);
       if (!match) return;
       if (!best || (best.match === 'similar' && match === 'same')) best = { group, match };
     });
     if (!best) return;
     if (productKey(row.path) === productKey(best.group.source.path)) return; // すでに同じ分類
     if (skipped.has(keepKey(row.id, best.group.source.path))) return; // 「そのままでいい」にした
-    best.group.items.push({ ...row, match: best.match });
+    // 直し先が「その他」で、今は商品名まで分類してある明細は、最初はチェックしない
+    const unchecked = best.group.other && isFixTarget(row.path);
+    best.group.items.push({ ...row, match: best.match, ...(unchecked ? { unchecked } : {}) });
   });
 
   // 「同じ商品」がある直す先を上に、「似ている」だけの直す先を下に（同じ順位の中は、直した順のまま）
@@ -139,7 +151,7 @@ const TIMEOUT_MS = 8000; // 読み込みが遅いときは、知らせずに進�
  * @param {object} [options] findSameItemFixes の options と userId（「そのままでいい」を読む）
  */
 export const prepareSameItemFix = async (sources, { userId, ...options } = {}) => {
-  if (!(sources || []).some((s) => isFixTarget(s.path))) return [];
+  if (!(sources || []).some((s) => isSourcePath(s.path))) return [];
   const result = await Promise.race([
     fetchMyItemsForFix(),
     new Promise((resolve) => setTimeout(() => resolve({ success: false }), TIMEOUT_MS)),
