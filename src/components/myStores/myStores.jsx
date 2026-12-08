@@ -10,6 +10,7 @@ import {
   fetchComparableStores,
 } from '../../utils/myStoreDb';
 import { matchesStoreQuery } from '../../utils/myStoreCompare';
+import { normalizeStoreName } from '../../utils/storeNameNormalizer';
 
 const MAX_CANDIDATES = 50; // 候補は多すぎると探しにくいので、検索で絞ってもらう
 
@@ -60,6 +61,11 @@ export default function MyStores({ onBack }) {
     () => allStores.filter((name) => !registered.has(name) && matchesStoreQuery(name, query)),
     [allStores, registered, query]
   );
+
+  // 候補にない店舗（まだレシートが無い店）は、入力した名前で登録できる。
+  //  あとで読み取るレシートの店舗名と合うように、同じ形（「チェーン名 支店名」）にそろえる
+  const typed = query.trim() ? normalizeStoreName(query) : '';
+  const canAddTyped = typed !== '' && !registered.has(typed) && !candidates.includes(typed);
 
   // 登録・削除は、確認を出さずに、すぐ行う。数秒のあいだ「元に戻す」で取り消せる
   //  （マイ店舗は店舗名だけなので、削除の取り消しは、同じ名前で登録し直す）
@@ -149,17 +155,36 @@ export default function MyStores({ onBack }) {
                 type="search"
                 autoComplete="off"
                 className="my-stores-search"
-                placeholder="店舗名で検索（例: ディオ、和泉）"
+                placeholder="店舗名で検索・入力（例: ディオ 和泉店）"
+                maxLength={100}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 enterKeyHint="search"
               />
-              {candidates.length === 0 ? (
-                <div className="my-stores-card my-stores-empty">
-                  {allStores.length === 0
-                    ? '登録できる店舗がありません（レシートを登録すると、その店舗が選べるようになります）'
-                    : '該当する店舗がありません'}
+              {canAddTyped && (
+                <div className="my-stores-card">
+                  <button
+                    type="button"
+                    className="my-stores-row my-stores-candidate"
+                    disabled={busy}
+                    onClick={async () => {
+                      await handleAdd(typed);
+                      setQuery('');
+                    }}
+                  >
+                    <span className="my-stores-icon"><Icon name="store" size={18} /></span>
+                    <span className="my-stores-name">「{typed}」を、この名前で登録</span>
+                    <span className="my-stores-add">＋ 登録</span>
+                  </button>
                 </div>
+              )}
+              {typed && registered.has(typed) && <p className="my-stores-more">「{typed}」は、登録済みです。</p>}
+              {candidates.length === 0 ? (
+                !typed && (
+                  <div className="my-stores-card my-stores-empty">
+                    選べる店舗がありません。上の欄に店舗名を入力すると、登録できます。
+                  </div>
+                )
               ) : (
                 <>
                   <ul className="my-stores-card my-stores-list">
@@ -186,7 +211,8 @@ export default function MyStores({ onBack }) {
                 </>
               )}
               <p className="my-stores-note">
-                自分のレシートの店舗と、価格データを提供している他のユーザーのレシートの店舗から選べます。
+                一覧は、自分のレシートの店舗と、価格データを提供している他のユーザーのレシートの店舗です。
+                一覧にない店舗は、名前を入力して登録できます（値段は、同じ店舗名のレシートが登録されると出ます）。支店名まで入れてください。
               </p>
             </section>
           </>
