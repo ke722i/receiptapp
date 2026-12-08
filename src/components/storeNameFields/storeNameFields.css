@@ -101,3 +101,39 @@
   text-align: left;
   word-break: break-word;
 }
+
+/* 店名の候補の一覧: 入力欄の下に重ねて出す（下の部品を押し下げない）。多いときは中でスクロール */
+.store-suggest {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  background-color: var(--surface, #fff);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.store-suggest button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border-strong);
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.store-suggest li:last-child button {
+  border-bottom: none;
+}
