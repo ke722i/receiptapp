@@ -41,12 +41,35 @@ for (let i = 0; i < text.length; i++) {
   }
 }
 
+// 閉じていない部分が残っている = 途中で切れている。中身を失わないように、書き換えずにエラーにする。
+//  ただし、足りないのが最後の } だけ（中身はすべて書かれている）のときは、} を補う
+if (depth !== 0 || inString) {
+  let completed = null;
+  if (depth === 1 && !inString) {
+    const rest = `${text.slice(start).trimEnd()}}`;
+    try {
+      if (Array.isArray(JSON.parse(rest).receipts)) completed = rest;
+    } catch {
+      // 補っても読めなければ、下のエラーにする
+    }
+  }
+  if (!completed) {
+    console.error(`${file}: JSON が途中で切れています。ファイルは書き換えていません。最後まで出力されたものを、保存し直してください。`);
+    process.exit(1);
+  }
+  blocks.push(completed);
+}
+
 const receipts = [];
 for (const block of blocks) {
   const obj = JSON.parse(block);
   (Array.isArray(obj.receipts) ? obj.receipts : [obj]).forEach((r) => receipts.push(r));
 }
 
+if (receipts.length === 0) {
+  console.error(`${file}: レシートが 1 枚も読み取れません。ファイルは書き換えていません。`);
+  process.exit(1);
+}
 writeFileSync(file, `${JSON.stringify({ receipts }, null, 1)}\n`, 'utf8');
 console.log(`${file}: ブロック ${blocks.length} 個 → レシート ${receipts.length} 枚`);
 for (const r of receipts) {

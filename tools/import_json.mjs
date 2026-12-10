@@ -35,7 +35,18 @@ const run = (script, scriptArgs) => spawnSync(process.execPath, [join(ROOT, 'too
 
 // ---------- 終わったあと: 移す ----------
 if (args.includes('--done')) {
-  const files = [...listJson(), ...listSql()];
+  // 読めない JSON（取り込んでいないもの）は、移さずに残す
+  const readable = (f) => {
+    try {
+      JSON.parse(readFileSync(join(JSON_DIR, f), 'utf8'));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const left = listJson().filter((f) => !readable(f));
+  if (left.length > 0) console.log(`読めない JSON ${left.length} 個は、取り込んでいないので、残します: ${left.join('、')}`);
+  const files = [...listJson().filter(readable), ...listSql()];
   if (files.length === 0) {
     console.log('移すファイルは、ありません。');
     process.exit(0);
@@ -71,20 +82,22 @@ const broken = files.filter((f) => {
     return true;
   }
 });
+const unreadable = []; // 直せなかったファイル（途中で切れているなど）。取り込まずに、最後にもう一度知らせる
 if (broken.length > 0) {
   const backup = join(ROOT, 'misc', `JSON元ファイル_${today}`);
   mkdirSync(backup, { recursive: true });
-  files.forEach((f) => copyFileSync(join(JSON_DIR, f), join(backup, f)));
-  let failed = 0;
+  // 直すファイルだけを控える。同じ名前の控えがあれば、上書きしない（最初の元のファイルを残す）
+  broken.forEach((f) => {
+    if (!existsSync(join(backup, f))) copyFileSync(join(JSON_DIR, f), join(backup, f));
+  });
   broken.forEach((f) => {
     const r = run('fix_receipt_json.mjs', [join(JSON_DIR, f)]);
     if (r.status !== 0) {
-      failed += 1;
+      unreadable.push(f);
       console.error(`直せませんでした: ${f}\n${r.stderr || r.stdout}`);
     }
   });
-  console.log(`崩れていた JSON: ${broken.length} 個 → 直しました${failed ? `（直せなかった ${failed} 個）` : ''}。元のファイルは、misc/JSON元ファイル_${today}/ にあります。`);
-  if (failed) process.exit(1);
+  console.log(`崩れていた JSON: ${broken.length} 個 → 直したもの ${broken.length - unreadable.length} 個${unreadable.length ? `・直せなかったもの ${unreadable.length} 個` : ''}。元のファイルは、misc/JSON元ファイル_${today}/ にあります。`);
 }
 
 // ---------- 2. SQL を作る ----------
@@ -106,6 +119,10 @@ sqls.forEach((f) => {
   writeFileSync(p, text.replaceAll('ここにあなたのUID', uid), 'utf8');
 });
 
+if (unreadable.length > 0) {
+  console.log(`\n★★ 次の ${unreadable.length} 個は、取り込んでいません。最後まで出力された JSON を、保存し直してください:`);
+  unreadable.forEach((f) => console.log(`     tools/receipt_json/${f}`));
+}
 console.log(`\n--- 次にやること ---`);
 console.log(`1. Supabase の SQL Editor で、次の SQL を、この順番で、1 つずつ実行します（UID は入れてあります）:`);
 sqls.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).forEach((f) => console.log(`     tools/receipt_json/${f}`));
