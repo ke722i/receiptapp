@@ -1,4 +1,5 @@
 import './confirmDialog.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 
 /**
  * 大事な操作（登録・削除など）の前に出す確認のポップアップ
@@ -14,6 +15,7 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  useScrollLock();
   return (
     <div className="confirm-dialog-overlay" onClick={busy ? undefined : onCancel}>
       <div

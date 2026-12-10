@@ -1,4 +1,5 @@
 import './legalModal.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
 
 /**
@@ -6,6 +7,7 @@ import { formatPurchaseDate } from '../../utils/purchaseDate';
  * @param {{ title: string, version: string, sections: { heading: string, body: string[] }[] }} doc
  */
 export default function LegalModal({ doc, onClose }) {
+  useScrollLock(Boolean(doc));
   if (!doc) return null;
 
   return (

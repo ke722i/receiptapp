@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './sameItemFix.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 import { applyItemCategories } from '../../utils/receiptDb';
 import { formatPath, pathTitle } from '../../utils/categoryUtils';
 import { formatPurchaseDate } from '../../utils/purchaseDate';
@@ -7,10 +8,30 @@ import { showUndoToast } from '../../utils/undoToast';
 import { countAllItems } from '../../utils/sameItemFix';
 import { unitPriceText } from '../../utils/volume';
 
+/** 一覧を読み込んでいる間の画面（ぐるぐる）。「やめる」・枠の外を押すと閉じる */
+export function SameItemFixLoading({ title, onCancel }) {
+  useScrollLock();
+  return (
+    <div className="same-fix-overlay" onClick={onCancel}>
+      <div className="same-fix-card" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <h2 className="same-fix-title">{title}</h2>
+        <div className="same-fix-loading" role="status">
+          <span className="same-fix-spinner" aria-hidden="true" />
+          <span>商品を読み込んでいます…</span>
+        </div>
+        <button type="button" className="same-fix-button same-fix-keep" onClick={onCancel}>
+          やめる
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * 同じ商品の分類をそろえる（utils/sameItemFix.js の結果を見せて、選んだものだけ直す）
  *  ・「同じ」商品は、最初からチェックが付いている（直し先が「その他」で、今は商品名まで分類してあるものは除く）。「似ている」商品は、付いていない（別の商品のこともあるので、ユーザーが選ぶ）
  *  ・直したら、数秒「元に戻す」を出す（押すと、直す前の分類に戻す）
+ *  ・直したとき、チェックを外していた商品は「そのままでいい」と同じ扱い（もう聞かない。「元に戻す」で、これも取り消す）
  * @param {{ source, items }[]} groups findSameItemFixes の結果
  * @param {() => void} onClose 閉じたとき（直した・あとで、どちらも）
  * @param {(count: number) => void} [onFixed] 直したとき（件数）
@@ -18,8 +39,7 @@ import { unitPriceText } from '../../utils/volume';
  * @param {string} [lead] 上の説明（無ければ、同じ商品をそろえるときの文）
  * @param {boolean} [showSource] 直す先の下に「「印字名」で選んだ分類」を出すか
  * @param {{ same: string, similar: string }} [badges] 印の文字
- * @param {(groups) => () => void} onKeepAll 「そのままでいい」を押したとき（一覧の全部を覚える）。返り値は、元に戻す関数
- * @param {(ids: any[]) => void} [onKeep] 直したとき、チェックを外していた明細の id（もう出さないために覚える）
+ * @param {(groups) => () => void} onKeepAll もう聞かない商品を覚える（「そのままでいい」は一覧の全部、直したときはチェックを外した分）。返り値は、元に戻す関数
  */
 export default function SameItemFix({
   groups,
@@ -29,20 +49,30 @@ export default function SameItemFix({
   lead,
   showSource = true,
   badges = { same: '同じ商品', similar: '似ている' },
-  onKeep,
   onKeepAll,
 }) {
   const [checked, setChecked] = useState(
     () => new Set(groups.flatMap((g) => g.items.filter((i) => i.match === 'same' && !i.unchecked).map((i) => i.id)))
   );
+  const [collapsed, setCollapsed] = useState(() => new Set()); // 最小化した直す先
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useScrollLock();
 
   const toggle = (id) =>
     setChecked((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      return next;
+    });
+
+  const toggleCollapse = (key) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
 
@@ -67,16 +97,21 @@ export default function SameItemFix({
     }
     const done = new Set(result.doneIds.map(String));
     const undoList = before.filter((b) => done.has(String(b.id)));
+    // 残り（チェックを外した商品）は、もう聞かない
+    const rest = groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => !checked.has(i.id)) }))
+      .filter((g) => g.items.length > 0);
+    const undoKeep = rest.length > 0 ? onKeepAll(rest) : null;
     showUndoToast({
       message: result.failedIds.length > 0
         ? `${result.doneIds.length} 件を直しました（${result.failedIds.length} 件は直せませんでした）`
         : `${result.doneIds.length} 件の分類を直しました`,
       onUndo: async () => {
+        if (undoKeep) undoKeep();
         const undo = await applyItemCategories(undoList);
         showUndoToast({ message: undo.success ? '元に戻しました' : '一部を元に戻せませんでした' });
       },
     });
-    if (onKeep) onKeep(groups.flatMap((g) => g.items.filter((i) => !checked.has(i.id)).map((i) => i.id)));
     if (onFixed) onFixed(result.doneIds.length);
     onClose();
   };
@@ -101,52 +136,61 @@ export default function SameItemFix({
       <div className="same-fix-card" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2 className="same-fix-title">{title}</h2>
         <p className="same-fix-lead">
-          {lead || `前に登録したレシートで、同じ・似た商品が ${total} 件、違う分類になっています。直すものにチェックを付けてください。`}
+          {lead || `前に登録したレシートで、同じ・似た商品が ${total} 件、違う分類になっています。直すものにチェックを付けてください。チェックしなかった商品は、直すと、もう聞きません（「あとで」なら、また聞きます）。`}
         </p>
 
         <div className="same-fix-body">
-          {groups.map((g) => (
-            <section key={`${g.source.printName}>${formatPath(g.source.path, { withProduct: true })}`} className="same-fix-group">
-              <div className="same-fix-target">
-                <span className="same-fix-target-label">直す先</span>
-                <span className="same-fix-target-name">{pathTitle(g.source.path)}</span>
-                <span className="same-fix-target-path">{formatPath(g.source.path)}</span>
-                {showSource && <span className="same-fix-target-from">「{g.source.printName}」で選んだ分類</span>}
-              </div>
-              <ul className="same-fix-list">
-                {g.items.map((item) => (
-                  <li key={item.id}>
-                    <label className="same-fix-row">
-                      <input type="checkbox" checked={checked.has(item.id)} onChange={() => toggle(item.id)} disabled={busy} />
-                      <span className="same-fix-row-text">
-                        <span className="same-fix-row-name">
-                          {item.itemName}
-                          <span className={`same-fix-badge ${item.match === 'same' ? 'is-same' : ''}`}>
-                            {item.match === 'same' ? badges.same : badges.similar}
+          {groups.map((g) => {
+            const key = `${g.source.printName}>${formatPath(g.source.path, { withProduct: true })}`;
+            const closed = collapsed.has(key);
+            return (
+              <section key={key} className="same-fix-group">
+                <div className="same-fix-target">
+                  <span className="same-fix-target-label">直す先</span>
+                  <span className="same-fix-target-name">{pathTitle(g.source.path)}</span>
+                  <button type="button" className="same-fix-collapse" aria-expanded={!closed} aria-label={closed ? '開く' : '最小化'} onClick={() => toggleCollapse(key)}>
+                    {closed ? `開く（${g.items.length} 件） ▼` : '▲'}
+                  </button>
+                  <span className="same-fix-target-path">{formatPath(g.source.path)}</span>
+                  {showSource && <span className="same-fix-target-from">「{g.source.printName}」で選んだ分類</span>}
+                </div>
+                {!closed && (
+                  <ul className="same-fix-list">
+                    {g.items.map((item) => (
+                      <li key={item.id}>
+                        <label className="same-fix-row">
+                          <input type="checkbox" checked={checked.has(item.id)} onChange={() => toggle(item.id)} disabled={busy} />
+                          <span className="same-fix-row-text">
+                            <span className="same-fix-row-name">
+                              {item.itemName}
+                              <span className={`same-fix-badge ${item.match === 'same' ? 'is-same' : ''}`}>
+                                {item.match === 'same' ? badges.same : badges.similar}
+                              </span>
+                            </span>
+                            <span className="same-fix-row-meta">
+                              {[item.storeName, formatPurchaseDate(item.purchaseDate)].filter(Boolean).join(' ・ ')}
+                            </span>
+                            <span className="same-fix-row-now">
+                              今: {item.path.product || item.path.category || '未選択'}
+                              {item.path.main && `（${formatPath(item.path)}）`}
+                            </span>
                           </span>
-                        </span>
-                        <span className="same-fix-row-meta">
-                          {[item.storeName, formatPurchaseDate(item.purchaseDate)].filter(Boolean).join(' ・ ')}
-                        </span>
-                        <span className="same-fix-row-now">
-                          今: {item.path.product || item.path.category || '未選択'}
-                          {item.path.main && `（${formatPath(item.path)}）`}
-                        </span>
-                      </span>
-                      {/* 値段（別の商品かどうかを、見分ける手がかり） */}
-                      <span className="same-fix-row-price">
-                        <span className="same-fix-row-amount">{Number(item.price || 0).toLocaleString()}円</span>
-                        {unitPriceText(item.price, item.volume) && (
-                          <span className="same-fix-row-sub">{unitPriceText(item.price, item.volume)}</span>
-                        )}
-                        {item.isDiscount && <span className="same-fix-row-sub is-discount">値引きあり</span>}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+                          {/* 値段（別の商品かどうかを、見分ける手がかり） */}
+                          <span className="same-fix-row-price">
+                            <span className="same-fix-row-amount">{Number(item.price || 0).toLocaleString()}円</span>
+                            {unitPriceText(item.price, item.volume) && (
+                              <span className="same-fix-row-sub">{unitPriceText(item.price, item.volume)}</span>
+                            )}
+                            {item.isDiscount && <span className="same-fix-row-sub is-discount">値引きあり</span>}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
         </div>
 
         {error && <p className="same-fix-error">{error}</p>}
