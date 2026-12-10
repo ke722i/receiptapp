@@ -99,6 +99,15 @@
   color: var(--text);
 }
 
+.same-fix-all {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 .same-fix-collapse {
   margin-left: auto;
   align-self: center;

@@ -548,7 +548,7 @@ function App() {
         <SameItemFix
           groups={recatGroups}
           title="新しいカテゴリに移しますか？"
-          lead="印字名に、同じ中分類の別の商品名が入っている商品です。移すものにチェックを付けてください。チェックしなかった商品は、「選んだ件数を直す」を押すと、もう出しません（「あとで」なら、また出ます）。"
+          lead="印字名に、同じ中分類の別の商品名が入っている商品です。移すものにチェックを付けてください。"
           showSource={false}
           badges={{ same: '同じ名前', similar: 'ほかの言葉あり' }}
           onKeepAll={(groups) => {
@@ -564,7 +564,7 @@ function App() {
         <SameItemFix
           groups={conflictGroups}
           title="同じ商品の分類をそろえますか？"
-          lead="同じ印字名で、分類が分かれている商品です。直すものにチェックを付けてください。自分で選んだ分類の商品は、チェックを外してあります。チェックしなかった商品は、直すと、もう聞きません（「あとで」なら、また聞きます）。"
+          lead="同じ印字名で、分類が分かれている商品です。直すものにチェックを付けてください。自分で選んだ分類の商品は、チェックを外してあります。"
           showSource={false}
           onKeepAll={(groups) => keepSameItems(userId, groups)}
           onClose={() => setConflictGroups(null)}
