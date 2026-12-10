@@ -564,7 +564,7 @@ function App() {
         <SameItemFix
           groups={conflictGroups}
           title="同じ商品の分類をそろえますか？"
-          lead="同じ印字名で、分類が分かれている商品です。直すものにチェックを付けてください。自分で選んだ分類の商品は、チェックを外してあります。"
+          lead="同じ印字名で、分類が分かれている商品です。直すものにチェックを付けてください。"
           showSource={false}
           onKeepAll={(groups) => keepSameItems(userId, groups)}
           onClose={() => setConflictGroups(null)}

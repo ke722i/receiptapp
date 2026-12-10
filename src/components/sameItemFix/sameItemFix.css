@@ -127,6 +127,7 @@
   color: var(--text-sub);
 }
 
+.same-fix-target-path,
 .same-fix-target-from {
   flex-basis: 100%;
 }

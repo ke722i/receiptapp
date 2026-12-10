@@ -133,7 +133,7 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
 /**
  * 自分の明細の全体から、同じ印字名なのに分類が分かれている商品を探す（設定の「同じ商品の分類をそろえる」。SameItemFix の形）
  *  ・「同じ」だけ（似ている名前は混ぜない）。直し先は、表の商品の中から、自分で選んだ分類を優先して、件数の多いもの（同数なら新しいもの）
- *  ・自分で選んだ別の分類の明細は、最初はチェックしない
+ *  ・最初は、どれもチェックしない（件数が多いので、直すものを選んでもらう）
  * @param {object[]} rows fetchMyItemsForFix の結果（新しい順）
  * @param {string[]} [skipKeys] 「もう聞かない」にしたもの
  */
@@ -160,7 +160,7 @@ export const findNameConflicts = (rows, skipKeys = []) => {
     const best = [...count.values()].sort((a, b) => b.n - a.n)[0].row; // 同数なら、先に出た（新しい）もの
     const items = list
       .filter((row) => productKey(row.path) !== productKey(best.path) && !skipped.has(keepKey(row.id, best.path)))
-      .map((row) => ({ ...row, match: 'same', ...(row.byUser ? { unchecked: true } : {}) }))
+      .map((row) => ({ ...row, match: 'same', unchecked: true })) // 最初は、どれもチェックしない
       .sort((a, b) => String(b.purchaseDate).localeCompare(String(a.purchaseDate)));
     if (items.length > 0) groups.push({ source: { printName: best.itemName, path: best.path }, items });
   });
