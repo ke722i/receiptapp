@@ -36,7 +36,8 @@ import { runAutoReassign, undoAutoReassign } from './utils/reassignRun';
 import { runDictionaryFix, undoDictionaryFix } from './utils/dictionaryFix';
 import { loadRuns, addSkipIds, removeSkipIds } from './utils/reassignOther';
 import { prepareRecategorize } from './utils/recategorize';
-import SameItemFix from './components/sameItemFix/sameItemFix';
+import SameItemFix, { SameItemFixLoading } from './components/sameItemFix/sameItemFix';
+import { prepareNameConflicts, keepSameItems } from './utils/sameItemFix';
 import { showUndoToast } from './utils/undoToast';
 import { clearReceiptCache } from './utils/receiptCache';
 import { checkIsAdmin } from './utils/adminDb';
@@ -269,14 +270,40 @@ function App() {
   // 「その他」以外で、新しいカテゴリに移せそうな商品を見直す（utils/recategorize.js。通知・設定から開く。選んだものだけ直す）
   const [recatGroups, setRecatGroups] = useState(null);
   const [recatLoading, setRecatLoading] = useState(false);
+  const recatRequest = useRef(0);
+  const cancelRecategorize = () => {
+    recatRequest.current += 1;
+    setRecatLoading(false);
+  };
   const openRecategorize = async () => {
     if (recatLoading) return;
+    const requestId = ++recatRequest.current;
     setRecatLoading(true);
     const groups = await prepareRecategorize(userId);
+    if (requestId !== recatRequest.current) return; // 「やめる」を押した
     setRecatLoading(false);
     if (!groups) showUndoToast({ message: '商品を読み込めませんでした。通信の状態を確かめてください' });
     else if (groups.length === 0) showUndoToast({ message: '見直す商品はありません' });
     else setRecatGroups(groups);
+  };
+  // 同じ印字名で分類が分かれている商品を、まとめてそろえる（utils/sameItemFix.js。設定から開く。選んだものだけ直す）
+  const [conflictGroups, setConflictGroups] = useState(null);
+  const [conflictLoading, setConflictLoading] = useState(false);
+  const conflictRequest = useRef(0);
+  const cancelNameConflicts = () => {
+    conflictRequest.current += 1;
+    setConflictLoading(false);
+  };
+  const openNameConflicts = async () => {
+    if (conflictLoading) return;
+    const requestId = ++conflictRequest.current;
+    setConflictLoading(true);
+    const groups = await prepareNameConflicts(userId);
+    if (requestId !== conflictRequest.current) return; // 「やめる」を押した
+    setConflictLoading(false);
+    if (!groups) showUndoToast({ message: '商品を読み込めませんでした。通信の状態を確かめてください' });
+    else if (groups.length === 0) showUndoToast({ message: '分類が分かれている商品はありません' });
+    else setConflictGroups(groups);
   };
   const noticeRequest = useRef(0);
   useEffect(() => {
@@ -480,6 +507,7 @@ function App() {
             setCurrentScreen('reassignOther');
           }}
           onOpenRecategorize={openRecategorize}
+          onOpenSameItems={openNameConflicts}
           isAdmin={isAdmin}
         />
       )}
@@ -515,20 +543,31 @@ function App() {
           onBack={() => setCurrentScreen('home')}
         />
       )}
+      {recatLoading && <SameItemFixLoading title="新しいカテゴリに移しますか？" onCancel={cancelRecategorize} />}
       {recatGroups && (
         <SameItemFix
           groups={recatGroups}
           title="新しいカテゴリに移しますか？"
-          lead="印字名に、同じ中分類の別の商品名が入っている商品です。移すものにチェックを付けてください。チェックしなかった商品は、「選んだ件数を直す」を押すと、もう出しません（「あとで」なら、また出ます）。"
+          lead="印字名に、同じ中分類の別の商品名が入っている商品です。移すものにチェックを付けてください。"
           showSource={false}
           badges={{ same: '同じ名前', similar: 'ほかの言葉あり' }}
-          onKeep={(ids) => addSkipIds(userId, ids)}
           onKeepAll={(groups) => {
             const ids = groups.flatMap((g) => g.items.map((i) => i.id));
             addSkipIds(userId, ids);
             return () => removeSkipIds(userId, ids);
           }}
           onClose={() => setRecatGroups(null)}
+        />
+      )}
+      {conflictLoading && <SameItemFixLoading title="同じ商品の分類をそろえますか？" onCancel={cancelNameConflicts} />}
+      {conflictGroups && (
+        <SameItemFix
+          groups={conflictGroups}
+          title="同じ商品の分類をそろえますか？"
+          lead="同じ印字名で、分類が分かれている商品です。直すものにチェックを付けてください。自分で選んだ分類の商品は、チェックを外してあります。"
+          showSource={false}
+          onKeepAll={(groups) => keepSameItems(userId, groups)}
+          onClose={() => setConflictGroups(null)}
         />
       )}
       {currentScreen === 'reassignOther' && <ReassignOther userId={userId} onBack={() => setCurrentScreen(reassignBackScreen)} />}

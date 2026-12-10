@@ -1,5 +1,6 @@
 import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import './receiptConfirm.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 import { saveReceiptToDatabase, hasDuplicateReceipt, fetchMyItemNames } from '../../utils/receiptDb';
 import { buildPastCategoryIndex, pastCategoryOf, applyPastCategory } from '../../utils/pastCategory';
 import { prepareSameItemFix, keepSameItems, itemPath } from '../../utils/sameItemFix';
@@ -78,6 +79,7 @@ export default function ReceiptConfirm({ userId, imageSrc, parsedData, onBack, o
   const [errorMessage, setErrorMessage] = useState('');
   // 未保存のまま戻ろうとしたときの確認ポップアップ
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  useScrollLock(showLeaveModal);
 
   const handleConfirmLeave = () => {
     setShowLeaveModal(false);

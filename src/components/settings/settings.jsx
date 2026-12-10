@@ -10,6 +10,7 @@ import Icon from '../icon/icon';
 import { deleteMyAccount } from '../../utils/accountDb';
 import { THEME_OPTIONS, loadTheme, saveTheme } from '../../utils/theme';
 import './settings.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 import '../confirmDialog/confirmDialog.css';
 import { showErrorBanner } from '../../utils/errorBanner';
 
@@ -23,6 +24,7 @@ export default function Settings({
   onOpenCategoryProposal,
   onOpenReassign,
   onOpenRecategorize,
+  onOpenSameItems,
   isAdmin = false,
 }) {
   const [userInfo, setUserInfo] = useState({ displayName: '読み込み中...' });
@@ -110,6 +112,7 @@ export default function Settings({
 
   // アカウントの削除（元に戻せないので、パスワードで本人を確かめてから消す。utils/accountDb.js）
   const [deleteOpen, setDeleteOpen] = useState(false);
+  useScrollLock(deleteOpen);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -302,11 +305,17 @@ export default function Settings({
                 ほかの分類で登録した商品を見直す ›
               </button>
             )}
+            {onOpenSameItems && (
+              <button type="button" className="action-button proposal-open-button" onClick={onOpenSameItems}>
+                同じ商品の分類をそろえる ›
+              </button>
+            )}
             <div className="settings-note settings-note-last">
               <p>
                 ぴったりの分類が無いときに、新しい中分類・小分類・商品名を提案できます。管理者が確認して、承認したものは、次の更新で、すべてのユーザーの表に追加されます。
                 新しい商品名が増えたとき、「その他」で登録した商品のうち、レシートの印字名で決められるものは、自動で移します。決められないものは、「見直す」で選べます。
                 「その他」以外の分類（例: 緑茶）で登録した商品のうち、印字名に、新しい商品名（例: ほうじ茶）が入っているものは、自動では移さず、通知と「ほかの分類で登録した商品を見直す」で、移すかを聞きます。
+                同じ印字名の商品が、違う分類で登録されているときは、「同じ商品の分類をそろえる」でまとめて直せます。
               </p>
             </div>
           </div>

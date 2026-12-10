@@ -130,6 +130,50 @@ export const findSameItemFixes = (sources, pastRows, { excludeReceiptId = null, 
     .sort((a, b) => (hasSame(a) ? 0 : 1) - (hasSame(b) ? 0 : 1));
 };
 
+/**
+ * 自分の明細の全体から、同じ印字名なのに分類が分かれている商品を探す（設定の「同じ商品の分類をそろえる」。SameItemFix の形）
+ *  ・「同じ」だけ（似ている名前は混ぜない）。直し先は、表の商品の中から、自分で選んだ分類を優先して、件数の多いもの（同数なら新しいもの）
+ *  ・自分で選んだ別の分類の明細は、最初はチェックしない
+ * @param {object[]} rows fetchMyItemsForFix の結果（新しい順）
+ * @param {string[]} [skipKeys] 「もう聞かない」にしたもの
+ */
+export const findNameConflicts = (rows, skipKeys = []) => {
+  const byName = new Map();
+  (rows || []).forEach((row) => {
+    const key = normalizeItemName(row.itemName);
+    if (!key) return;
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(row);
+  });
+  const skipped = new Set((skipKeys || []).map(String));
+  const groups = [];
+  byName.forEach((list) => {
+    const targets = list.filter((row) => isFixTarget(row.path));
+    if (targets.length === 0) return;
+    const chosen = targets.filter((row) => row.byUser);
+    const count = new Map(); // 分類 → { n, row }（row はいちばん新しい明細）
+    (chosen.length > 0 ? chosen : targets).forEach((row) => {
+      const k = productKey(row.path);
+      if (!count.has(k)) count.set(k, { n: 0, row });
+      count.get(k).n += 1;
+    });
+    const best = [...count.values()].sort((a, b) => b.n - a.n)[0].row; // 同数なら、先に出た（新しい）もの
+    const items = list
+      .filter((row) => productKey(row.path) !== productKey(best.path) && !skipped.has(keepKey(row.id, best.path)))
+      .map((row) => ({ ...row, match: 'same', ...(row.byUser ? { unchecked: true } : {}) }))
+      .sort((a, b) => String(b.purchaseDate).localeCompare(String(a.purchaseDate)));
+    if (items.length > 0) groups.push({ source: { printName: best.itemName, path: best.path }, items });
+  });
+  return groups.sort((a, b) => b.items.length - a.items.length);
+};
+
+/** 自分の明細を読んで、分類が分かれている商品を探す（読めないときは、null） */
+export const prepareNameConflicts = async (userId) => {
+  const result = await fetchMyItemsForFix();
+  if (!result.success) return null;
+  return findNameConflicts(result.data, loadSkipIds(userId));
+};
+
 /** 「同じ」の明細の数（似ているものは数えない） */
 export const countSameItems = (groups) => (groups || []).reduce((n, g) => n + g.items.filter((i) => i.match === 'same').length, 0);
 /** 明細の数（同じ・似ている） */

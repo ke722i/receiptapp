@@ -1,6 +1,7 @@
 import './announcementPopup.css';
 import { formatDateTime } from '../../utils/announcements';
 import Icon from '../icon/icon';
+import { useScrollLock } from '../../utils/useScrollLock';
 
 /**
  * 重要度「高」のお知らせ（メンテナンスの時間など）。ログインしている間、どの画面の上にも出す
@@ -8,6 +9,7 @@ import Icon from '../icon/icon';
  *  ・期限を過ぎたものは、DB が返さないので、出ない
  */
 export default function AnnouncementPopup({ announcement: a, onConfirm }) {
+  useScrollLock();
   return (
     <div className="ann-popup-overlay">
       <div className="ann-popup-card" role="alertdialog" aria-modal="true" aria-labelledby="ann-popup-title">

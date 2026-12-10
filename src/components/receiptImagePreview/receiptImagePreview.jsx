@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './receiptImagePreview.css';
+import { useScrollLock } from '../../utils/useScrollLock';
 
 const OPEN_MS = 300;
 const CLOSE_MS = 220;
@@ -42,6 +43,7 @@ export default function ReceiptImagePreview({ src, alt = 'レシート写真', l
   const thumbRef = useRef(null);
   const frameRef = useRef(null);
   const overlayRef = useRef(null);
+  useScrollLock(open);
 
   // 開くとき: 描画の前に、サムネイルの位置から広がる動きを始める
   useLayoutEffect(() => {
