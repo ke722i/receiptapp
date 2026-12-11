@@ -1,0 +1,212 @@
+/* 使い方の紹介。ほかのポップアップ（400）より上、重要なお知らせ（500）より下 */
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.tutorial-card {
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 16px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background-color: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.tutorial-skip {
+  align-self: flex-end;
+  margin-right: 12px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--text-sub);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tutorial-track {
+  display: flex;
+  min-height: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.tutorial-track::-webkit-scrollbar {
+  display: none;
+}
+
+.tutorial-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow-y: auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.tutorial-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 168px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background-color: var(--primary-soft);
+}
+
+.tutorial-title {
+  margin: 16px 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tutorial-text {
+  margin: 0;
+  min-height: 4.8em;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+
+.tutorial-flow,
+.tutorial-flow-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tutorial-flow-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 68px;
+}
+
+.tutorial-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--surface);
+  color: var(--primary);
+}
+
+.tutorial-flow-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tutorial-flow-arrow {
+  color: var(--primary);
+}
+
+.tutorial-rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tutorial-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--surface);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.tutorial-row.is-check {
+  border-color: #e0b000;
+  background-color: rgba(255, 204, 0, 0.28);
+}
+
+.tutorial-row.is-best {
+  border: 2px solid var(--primary);
+}
+
+.tutorial-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tutorial-price {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.tutorial-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.tutorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--border);
+}
+
+.tutorial-dot.is-on {
+  background-color: var(--primary);
+}
+
+.tutorial-buttons {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.tutorial-button {
+  flex: 1;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tutorial-back {
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+
+.tutorial-back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tutorial-next {
+  background-color: var(--primary);
+  color: #fff;
+}
