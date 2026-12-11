@@ -38,6 +38,8 @@ import { loadRuns, addSkipIds, removeSkipIds } from './utils/reassignOther';
 import { prepareRecategorize } from './utils/recategorize';
 import SameItemFix, { SameItemFixLoading } from './components/sameItemFix/sameItemFix';
 import { prepareNameConflicts, keepSameItems } from './utils/sameItemFix';
+import Tutorial from './components/tutorial/tutorial';
+import { needsTutorial, markTutorialSeen } from './utils/tutorial';
 import { showUndoToast } from './utils/undoToast';
 import { clearReceiptCache } from './utils/receiptCache';
 import { checkIsAdmin } from './utils/adminDb';
@@ -288,6 +290,22 @@ function App() {
   };
   // 同じ印字名で分類が分かれている商品を、まとめてそろえる（utils/sameItemFix.js。設定から開く。選んだものだけ直す）
   const [conflictGroups, setConflictGroups] = useState(null);
+  // 使い方の紹介: アカウントごとに、最初の 1 回だけ出す。あとは、設定の「使い方を見る」から開く（utils/tutorial.js）
+  const [tutorialUser, setTutorialUser] = useState(''); // 開いているときの userId
+  useEffect(() => {
+    if (!loggedIn || !userId) return undefined;
+    let cancelled = false;
+    needsTutorial(userId).then((need) => {
+      if (need && !cancelled) setTutorialUser(userId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn, userId]);
+  const closeTutorial = () => {
+    setTutorialUser('');
+    markTutorialSeen(userId);
+  };
   const [conflictLoading, setConflictLoading] = useState(false);
   const conflictRequest = useRef(0);
   const cancelNameConflicts = () => {
@@ -508,6 +526,7 @@ function App() {
           }}
           onOpenRecategorize={openRecategorize}
           onOpenSameItems={openNameConflicts}
+          onOpenTutorial={() => setTutorialUser(userId)}
           isAdmin={isAdmin}
         />
       )}
@@ -730,6 +749,7 @@ function App() {
       <ErrorBanner />
       {/* 削除・上書きのあとの「元に戻す」 */}
       <UndoToast raised={!!activeTab} />
+      {loggedIn && tutorialUser === userId && <Tutorial onClose={closeTutorial} />}
       {/* 重要度「高」のお知らせ（ログインしている間、どの画面でも出す） */}
       {popupAnnouncement && <AnnouncementPopup announcement={popupAnnouncement} onConfirm={() => confirmAnnouncement(popupAnnouncement)} />}
     </div>

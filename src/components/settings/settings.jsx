@@ -25,6 +25,7 @@ export default function Settings({
   onOpenReassign,
   onOpenRecategorize,
   onOpenSameItems,
+  onOpenTutorial,
   isAdmin = false,
 }) {
   const [userInfo, setUserInfo] = useState({ displayName: '読み込み中...' });
@@ -208,6 +209,16 @@ export default function Settings({
                 <span className="settings-menu-text">
                   <span className="settings-menu-label">マイ店舗</span>
                   <span className="settings-menu-sub">よく行く店舗を登録して、価格を比べる</span>
+                </span>
+                <Icon name="chevronRight" size={18} className="settings-menu-arrow" />
+              </button>
+            )}
+            {onOpenTutorial && (
+              <button type="button" className="settings-menu-row" onClick={onOpenTutorial}>
+                <span className="settings-menu-icon"><Icon name="bulb" size={20} /></span>
+                <span className="settings-menu-text">
+                  <span className="settings-menu-label">使い方を見る</span>
+                  <span className="settings-menu-sub">はじめに出た説明を、もう一度開く</span>
                 </span>
                 <Icon name="chevronRight" size={18} className="settings-menu-arrow" />
               </button>
