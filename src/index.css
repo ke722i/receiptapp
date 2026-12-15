@@ -305,8 +305,6 @@ input:-webkit-autofill:active {
 }
 
 .app .confirm-dialog-card,
-.app .custom-modal-card,
-.app .leave-modal-card,
 .app .ann-popup-card,
 .app .legal-card {
   border-radius: 18px;

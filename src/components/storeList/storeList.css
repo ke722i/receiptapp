@@ -148,12 +148,6 @@
   background-color: var(--surface-2);
 }
 
-.store-receipt-date {
-  font-size: 11px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
 .store-receipt-store {
   flex: 1;
   min-width: 0;
@@ -163,12 +157,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.store-receipt-count {
-  font-size: 11px;
-  color: var(--text-muted);
-  flex-shrink: 0;
 }
 
 /* 開いたときの店舗（支店名つき）の行 */

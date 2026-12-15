@@ -132,24 +132,6 @@
   border-color: #2563eb;
 }
 
-/* カテゴリ選択ボタン（タップしやすいように高さ44px固定） */
-.edit-category-button {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--info-border);
-  border-radius: 8px;
-  background-color: var(--info-soft);
-  color: var(--info);
-  font-size: 0.9rem;
-  font-weight: 600;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-
 /* スマホ画面下に固定表示するフッターアクションバー */
 .receipt-edit-footer {
   padding: 12px 16px;
