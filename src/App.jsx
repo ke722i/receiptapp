@@ -33,6 +33,7 @@ import {
   AdminCorrections,
   preloadScreens,
 } from './app/lazyScreens';
+import ScreenErrorBoundary from './app/ScreenErrorBoundary';
 import { useNavigation } from './app/useNavigation';
 import { useAccount } from './app/useAccount';
 import { useAnnouncements } from './app/useAnnouncements';
@@ -153,6 +154,7 @@ function App() {
   return (
     <div className={`app ${activeTab ? 'has-tabbar' : ''}`}>
       {currentScreen === 'boot' && <BootScreen />}
+      <ScreenErrorBoundary>
       <Suspense fallback={<BootScreen />}>
         {/* ログイン・新規登録 */}
         {currentScreen === 'login' && <Login onNavigateToRegister={() => goTo('register')} onLoginSuccess={handleLoginSuccess} />}
@@ -334,6 +336,7 @@ function App() {
           />
         )}
       </Suspense>
+      </ScreenErrorBoundary>
 
       {/* 見直しのポップアップ（設定・通知から） */}
       {recat.loading && <SameItemFixLoading title="新しいカテゴリに移しますか？" onCancel={recat.cancel} />}
@@ -380,9 +383,11 @@ function App() {
       {/* 削除・上書きのあとの「元に戻す」 */}
       <UndoToast raised={!!activeTab} />
       {tutorial.isOpen && (
-        <Suspense fallback={null}>
-          <Tutorial onClose={tutorial.close} />
-        </Suspense>
+        <ScreenErrorBoundary>
+          <Suspense fallback={null}>
+            <Tutorial onClose={tutorial.close} />
+          </Suspense>
+        </ScreenErrorBoundary>
       )}
       {/* 重要度「高」のお知らせ（ログインしている間、どの画面でも出す） */}
       {ann.popupAnnouncement && (
