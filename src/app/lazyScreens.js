@@ -1,11 +1,39 @@
 import { lazy } from 'react';
+import { reloadToLatest } from '../utils/appUpdate';
 
 // 最初に要らない画面は、別のファイルに分けて、開くときに読む（最初の表示を速くする）
 //  開いた直後に、手が空いたら全部を先に読んでおく（preloadScreens）ので、ふだんは待たずに開く
 const loaders = [];
+const RELOAD_KEY = 'receipt_app_chunk_reload'; // 読み込めなくて、1 回だけ読み直した印（sessionStorage）
 const screen = (load) => {
   loaders.push(load);
-  return lazy(load);
+  return lazy(() =>
+    load().then(
+      (module) => {
+        try {
+          sessionStorage.removeItem(RELOAD_KEY);
+        } catch {
+          // 印を消せなくても、動く
+        }
+        return module;
+      },
+      (error) => {
+        // 新しい版が公開されて、古いファイルが無くなったときなど。1 回だけ、自動で読み直す（それでもだめなら、ScreenErrorBoundary が知らせる）
+        let tried = true;
+        try {
+          tried = sessionStorage.getItem(RELOAD_KEY) === '1';
+          if (!tried) sessionStorage.setItem(RELOAD_KEY, '1');
+        } catch {
+          // 印が使えないときは、自動では読み直さない（ループを防ぐ）
+        }
+        if (!tried) {
+          reloadToLatest();
+          return new Promise(() => {}); // 読み直すまで、待つ
+        }
+        throw error;
+      }
+    )
+  );
 };
 
 export const Register = screen(() => import('../components/register/register'));
