@@ -1,6 +1,5 @@
 import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import './receiptConfirm.css';
-import { useScrollLock } from '../../utils/useScrollLock';
 import { saveReceiptToDatabase, hasDuplicateReceipt, fetchMyItemNames } from '../../utils/receiptDb';
 import { buildPastCategoryIndex, pastCategoryOf, applyPastCategory } from '../../utils/pastCategory';
 import { prepareSameItemFix, keepSameItems, itemPath } from '../../utils/sameItemFix';
@@ -79,7 +78,6 @@ export default function ReceiptConfirm({ userId, imageSrc, parsedData, onBack, o
   const [errorMessage, setErrorMessage] = useState('');
   // 未保存のまま戻ろうとしたときの確認ポップアップ
   const [showLeaveModal, setShowLeaveModal] = useState(false);
-  useScrollLock(showLeaveModal);
 
   const handleConfirmLeave = () => {
     setShowLeaveModal(false);
@@ -650,30 +648,12 @@ export default function ReceiptConfirm({ userId, imageSrc, parsedData, onBack, o
 
       {/* 未保存のまま戻るときの確認ポップアップ */}
       {showLeaveModal && (
-        <div className="leave-modal-overlay" onClick={() => setShowLeaveModal(false)}>
-          <div className="leave-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h2 className="leave-modal-title">確認</h2>
-            <p className="leave-modal-message">
-              保存できていません<br />戻りますか？
-            </p>
-            <div className="leave-modal-button-group">
-              <button
-                type="button"
-                className="leave-modal-button leave-modal-cancel"
-                onClick={() => setShowLeaveModal(false)}
-              >
-                キャンセル
-              </button>
-              <button
-                type="button"
-                className="leave-modal-button leave-modal-confirm"
-                onClick={handleConfirmLeave}
-              >
-                戻る
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          message={'保存できていません\n戻りますか？'}
+          confirmLabel="戻る"
+          onCancel={() => setShowLeaveModal(false)}
+          onConfirm={handleConfirmLeave}
+        />
       )}
       {/* 登録したあと: 前のレシートの、同じ・似た商品の分類をそろえるか */}
       {fixGroups && (

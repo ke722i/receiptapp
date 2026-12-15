@@ -3,7 +3,7 @@ import { useScrollLock } from '../../utils/useScrollLock';
 
 /**
  * 大事な操作（登録・削除など）の前に出す確認のポップアップ
- *  見た目は、レシート確認画面の「保存できていません」と同じ
+ *  タイトルを空にすると、本文とボタンだけを出す
  */
 export default function ConfirmDialog({
   title = '確認',

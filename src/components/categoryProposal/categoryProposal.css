@@ -94,12 +94,6 @@
   color: var(--text-sub);
 }
 
-/* ラベルの中の、説明の区切りの余白（「。」の代わり） */
-.proposal-label-gap {
-  display: inline-block;
-  width: 1.2em;
-}
-
 .proposal-input {
   width: 100%;
   box-sizing: border-box;

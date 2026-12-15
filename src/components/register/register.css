@@ -36,19 +36,6 @@
   object-fit: contain;
 }
 
-.logo-placeholder {
-  width: 120px;
-  height: 120px;
-  border: 2px dashed var(--border);
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 14px;
-  background-color: var(--surface-2);
-}
-
 /* タイトル */
 .register-title {
   font-size: 18px;

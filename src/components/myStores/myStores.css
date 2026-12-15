@@ -72,13 +72,6 @@
   font-size: 13px;
 }
 
-.my-stores-message {
-  text-align: center;
-  color: var(--text-muted);
-  margin-top: 40px;
-  font-size: 14px;
-}
-
 .my-stores-section {
   display: flex;
   flex-direction: column;

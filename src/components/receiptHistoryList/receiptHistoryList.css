@@ -63,20 +63,6 @@
   font-size: 14px;
 }
 
-/* 並び替え */
-.receipt-sort-row {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.receipt-sort-label {
-  font-size: 13px;
-  color: var(--text-sub);
-}
-
 .sort-select {
   padding: 6px 10px;
   font-size: 13px;
@@ -85,13 +71,6 @@
   background-color: var(--surface);
   color: var(--text);
   outline: none;
-}
-
-/* 絞り込み（店名・商品名、期間） */
-.receipt-filter-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
 }
 
 .receipt-filter-input {

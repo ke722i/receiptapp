@@ -37,20 +37,6 @@
   object-fit: contain;
 }
 
-/* 画像が入るまでのダミー表示用 */
-.logo-placeholder {
-  width: 140px;
-  height: 140px;
-  border: 2px dashed var(--border);
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 14px;
-  background-color: var(--surface-2);
-}
-
 /* フォームの共通設定 */
 .login-form {
   width: 100%;
